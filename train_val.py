@@ -106,7 +106,7 @@ def load_blosum62() -> Any:
     except ImportError as exc:
         raise ImportError(
             "BLOSUM62 was requested but biopython cannot be imported. Run with "
-            "PYTHONPATH=/home/genetics/yiombi/BigPLM/pylib_biopython, or pass "
+            "PYTHONPATH pointing at a directory holding biopython, or pass "
             "--blosum-source identity to reproduce the runs made before 2026-12-14."
         ) from exc
     return substitution_matrices.load("BLOSUM62")

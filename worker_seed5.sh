@@ -29,13 +29,13 @@ cd "$(dirname "$0")" || exit 1
 GPU=${1:?usage: bash worker_seed5.sh <GPU>}
 SEEDS=${SEEDS:-42 43 44 45 46}
 JOBS=${JOBS:-jobs_seed5.txt}
-ROOT=/home/genetics/yiombi/BigPLM
+ROOT=${ROOT:-$(cd "$(dirname "$0")" && pwd)}
 PY=${PY:-$ROOT/.venv/bin/python}
 DATA=$ROOT/final_dataset
 BB=Synthyra/DPLM-150M
 export CUDA_VISIBLE_DEVICES=$GPU
 export PYTHONPATH=$ROOT/pylib_biopython   # biopython is deliberately not in .venv
-export HF_HOME=/home/genetics/yiombi/hf_cache HF_HUB_CACHE=/home/genetics/yiombi/hf_cache/hub
+export HF_HOME=${HF_HOME:-$HOME/hf_cache} HF_HUB_CACHE=${HF_HUB_CACHE:-$HOME/hf_cache/hub}
 export HF_HUB_OFFLINE=1                   # pin the backbone to revision 7b27673
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 export CFR_MASK_CURVE=1 CFR_MASK_RATIOS=0.05,0.10,0.20,0.30 CFR_MASK_REPEATS=2

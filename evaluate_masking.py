@@ -278,7 +278,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--checkpoint-root',type=Path,required=True)
     p.add_argument('--results-dir',type=Path,required=True)
-    p.add_argument('--data-root',type=Path,default=Path('/home/genetics/junkim/final_dataset'))
+    p.add_argument('--data-root',type=Path,default=Path('final_dataset'))
     p.add_argument('--datasets',default='PDB,IEDB,liberis')
     p.add_argument('--seeds',default='42,43,44')
     p.add_argument('--model-label',default='Proposed Model')
