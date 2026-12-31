@@ -299,6 +299,6 @@
     }
   },
   "primary_ratio": 0.1,
-  "verdict": "역전 — top masking 이 random 보다 성능을 덜 떨어뜨린다. selector 가 잘못 짚고 있다.",
-  "note": "selector 는 necessity loss 로 top-vs-random 차이를 직접 최적화하므로 이 지표는 부분적으로 순환적이다. 학습에 쓰이지 않은 epitope 라벨 대조를 함께 보고할 것."
+  "verdict": "reversed -- top masking lowers performance less than random; the selector is wrong.",
+  "note": "The selector optimizes top-vs-random directly through the necessity loss, so this metric is partly circular. Report the epitope-label control too."
 }

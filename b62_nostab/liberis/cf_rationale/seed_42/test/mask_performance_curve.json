@@ -299,6 +299,6 @@
     }
   },
   "primary_ratio": 0.1,
-  "verdict": "구별되지 않음 — top 과 random 의 성능 하락 차이가 CI 안에서 0을 포함한다.",
-  "note": "selector 는 necessity loss 로 top-vs-random 차이를 직접 최적화하므로 이 지표는 부분적으로 순환적이다. 학습에 쓰이지 않은 epitope 라벨 대조를 함께 보고할 것."
+  "verdict": "indistinguishable -- the CI of the top-minus-random drop includes 0.",
+  "note": "The selector optimizes top-vs-random directly through the necessity loss, so this metric is partly circular. Report the epitope-label control too."
 }

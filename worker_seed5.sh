@@ -26,7 +26,7 @@
 # steps are skipped.
 set -u
 cd "$(dirname "$0")" || exit 1
-GPU=${1:?사용: bash worker_seed5.sh <GPU>}
+GPU=${1:?usage: bash worker_seed5.sh <GPU>}
 SEEDS=${SEEDS:-42 43 44 45 46}
 JOBS=${JOBS:-jobs_seed5.txt}
 ROOT=/home/genetics/yiombi/BigPLM
@@ -63,7 +63,7 @@ run_job() {   # outdir task seed train-flags
   local run="$od/$ds/cf_rationale/seed_$sd"
   local same="${od}_plmeval/$ds/cf_rationale/seed_$sd" mask="${od}_mask/${ds}_s$sd"
 
-  echo "### 1/4 학습  $(now)"
+  echo "### 1/4 train  $(now)"
   if [ ! -f "$run/train_resource_usage.json" ]; then
     $PY train_val.py --datasets "$ds" --seeds "$sd" --data-root "$DATA" \
       --output-dir "$od" --backbone "$BB" $flags || return 1
@@ -77,21 +77,21 @@ ok = w == float('$(want_weight "$od")')
 if ok and w != 0:
     ok = h.get('blosum_source') == 'blosum62'
 sys.exit(0 if ok else 1)" \
-    || { echo "치환 분포가 arm 과 맞지 않는다: $run/run_config.json (기대 blosum_weight=$(want_weight "$od"))"; return 1; }
+    || { echo "substitution distribution does not match the arm: $run/run_config.json (expected blosum_weight=$(want_weight "$od"))"; return 1; }
 
   # Both tasks are residue-level and carry the faithfulness argument, so all
   # three evaluation passes run. Table 3 itself reads only the first one.
-  echo "### 2/4 평가: 자기 치환  $(now)"
+  echo "### 2/4 evaluate: own substitution  $(now)"
   if [ ! -f "$run/test/test_config.json" ]; then
     $PY test_ext.py --datasets "$ds" --seeds "$sd" --data-root "$DATA" --output-dir "$od" $EVAL || return 1
   fi
-  echo "### 3/4 평가: PLM 단독 치환 (팔끼리 같은 교란으로 비교)  $(now)"
+  echo "### 3/4 evaluate: PLM-only substitution (same perturbation across arms)  $(now)"
   if [ ! -f "$same/test/test_config.json" ]; then
     mkdir -p "$same" && ln -sfn "$PWD/$run/best_model.pt" "$same/best_model.pt" || return 1
     $PY test_ext.py --datasets "$ds" --seeds "$sd" --data-root "$DATA" \
       --output-dir "${od}_plmeval" $EVAL --eval-blosum-weight 0 || return 1
   fi
-  echo "### 4/4 평가: 마스크 토큰 10%  $(now)"
+  echo "### 4/4 evaluate: mask token 10%  $(now)"
   if [ ! -f "$mask/three_seed_summary.csv" ]; then
     [ -e "$mask" ] && mv "$mask" "$mask.incomplete.$(date +%s)"
     mkdir -p "${od}_mask"
@@ -116,7 +116,7 @@ while :; do
     echo "[gpu$GPU] done  $key  exit=$rc  $(now)"
   done 3< "$JOBS"
   [ $waiting -eq 0 ] && break
-  echo "[gpu$GPU] 빈 메모리 $(free_mb) MB 로 남은 작업을 시작할 수 없어 대기  $(now)"
+  echo "[gpu$GPU] waiting: $(free_mb) MB free is not enough to start the remaining job  $(now)"
   sleep 300
 done
 echo "[gpu$GPU] ALL-DONE $(now)"

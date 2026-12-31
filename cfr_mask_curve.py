@@ -1,23 +1,23 @@
-"""패치 ③ — masking 성능 곡선 + epitope ±window 관용 지표.
+"""Masking performance curves and tolerant epitope +-window metrics.
 
-`cfr_eval_ext.py` 와 `test.py` 원본을 고치지 않고 **추가로** 붙이는 모듈이다.
-같은 디렉터리(`src/`)에 두면 된다.
+A module added alongside `cfr_eval_ext.py` and `test.py` without changing either.
+It belongs in the same directory.
 
-무엇을 재는가
+What it measures
 -------------
-1. **masking 성능 곡선** — selector 상위 k% residue 를 counterfactual 로 지운 뒤
-   **macro PR / macro ROC 를 다시 계산**한다. 기존 `faithfulness.json` 은 *확률* 하락을
-   쟀지만, 여기서는 *성능* 하락을 직접 잰다. top / random / bottom 세 곡선을 함께 낸다.
-   "모델이 지목한 residue 가 성능을 떠받치고 있다" 를 성능 축에서 보이는 게 목적이다.
+1. **Masking performance curve** -- substitute the selector's top k% of residues and
+   **recompute macro PR and macro ROC**. `faithfulness.json` measured the drop in
+   *probability*; this measures the drop in *performance*, as top, random and bottom
+   curves, to show on the performance axis which residues carry the performance.
 
-2. **AOPC** — 여러 k 에 걸친 평균 성능 하락. 곡선 전체를 숫자 하나로 요약한다.
+2. **AOPC** -- the mean performance drop across k, the whole curve in one number.
 
-3. **epitope ±window 관용 지표** — precision@k 를 계산할 때 실제 epitope 의 ±t residue 를
-   양성으로 확장한다. selector 가 epitope *자체* 는 피하면서 그 *측면* 을 고르고 있는지
-   판별한다. `flank_only` 는 확장분에서 원래 양성을 뺀 것만 본다 — 측면 가설의 직접 검정.
+3. **Tolerant epitope +-window metrics** -- precision@k with the true epitope widened
+   by +-t residues. Tells whether the selector avoids the epitope *itself* and picks
+   its *flanks*. `flank_only` subtracts the original positives: a direct test of that.
 
-4. **레코드 덤프** — `y / prob / score / position / protein_id` 를 npz 로 저장한다.
-   앞으로 이런 사후 진단은 test 재실행 없이 npz 만으로 끝난다.
+4. **Record dump** -- `y / prob / score / position / protein_id` written to npz, so
+   later post-hoc diagnostics need only the npz, not another test pass.
 
 CLI
 ---
@@ -55,19 +55,19 @@ MODES = ("top", "random", "bottom")
 
 
 # =============================================================================
-# 1. masking 성능 곡선 — 배치 루프에서 호출
+# 1. masking performance curve -- called from the batch loop
 # =============================================================================
 
 class MaskCurveRunner:
-    """여러 masking 비율 × 선택 방식에 대해 residue 예측을 따로 모은다.
+    """Collect residue predictions separately for each masking ratio and selection mode.
 
-    `model.selection_ratio` 를 일시적으로 바꿔가며 `model.counterfactual` 을 호출한다.
-    selector 점수 자체는 원본(`original`)에서 한 번만 계산된 것을 그대로 쓰므로,
-    비율만 달라지고 **랭킹은 고정**된다. 곡선의 해석이 깨끗해지는 이유다.
+    Calls `model.counterfactual` while temporarily changing `model.selection_ratio`.
+    The selector scores are computed once on `original` and reused, so only the ratio
+    changes and **the ranking is fixed**. That is what keeps the curve interpretable.
 
-    비용: 배치당 counterfactual 호출 수 = len(ratios) × (2 + random_repeats).
-    기본값(4비율 × 3반복)이면 20회. 추론만이라 학습 대비 저렴하지만
-    IEDB(819 chunk)에서는 시간이 붙으므로 `--mask-curve-random-repeats` 로 조절한다.
+    Cost: counterfactual calls per batch = len(ratios) * (2 + random_repeats).
+    20 at the defaults (4 ratios, 3 repeats). Inference only, so cheap next to training,
+    but it adds up on IEDB (819 chunks); `--mask-curve-random-repeats` controls it.
     """
 
     def __init__(
@@ -97,20 +97,20 @@ class MaskCurveRunner:
         seed: int,
         autocast: Callable[[], Any],
     ) -> None:
-        """한 배치에 대해 모든 (mode, ratio) 조합의 counterfactual 예측을 누적.
+        """Accumulate the counterfactual predictions of one batch for every (mode, ratio).
 
         Parameters
         ----------
         model : CFRationalePLM
-        original : `model(batch)` 결과
-        raw_batch : collator 원본 배치 (`sample_ids` 필요)
-        batch : device 로 옮긴 배치
+        original : the result of `model(batch)`
+        raw_batch : the collator's batch (`sample_ids` required)
+        batch : the batch moved to the device
         valid : `batch["valid_mask"] & batch["targets"].ne(IGNORE_INDEX)`
-        to_probability : test.py 의 `output_for_evaluation` 을 부분적용한 것
-        seed : 체크포인트 seed. random 대조의 재현성 확보용
-        autocast : 인자 없는 컨텍스트 매니저 팩토리
+        to_probability : `output_for_evaluation` from test.py, partially applied
+        seed : the checkpoint seed, so the random control is reproducible
+        autocast : a context-manager factory taking no arguments
         """
-        import torch  # 지연 import — 이 모듈은 numpy 전용으로도 쓰인다
+        import torch  # deferred: this module is also used with numpy alone
 
         scores = original["branches"][0]["scores"]
         saved_ratio = model.selection_ratio
@@ -140,7 +140,7 @@ class MaskCurveRunner:
 
 
 def _ap_vector(records: ResidueRecords) -> np.ndarray:
-    """단백질별 average precision 벡터 (두 클래스가 없으면 NaN)."""
+    """Per-protein average precision (NaN where a protein has only one class)."""
     return macro_scores(records.y, records.prob, records.group)["_per_protein_ap"]
 
 
@@ -151,10 +151,10 @@ def _roc_vector(records: ResidueRecords) -> np.ndarray:
 def _paired_delta(reference: np.ndarray, treatment: np.ndarray,
                   n_boot: int = 2000, seed: int = 42,
                   confidence: float = 0.95) -> dict[str, float]:
-    """단백질 재표집으로 (reference − treatment) 의 CI.
+    """CI of (reference - treatment) from resampling proteins.
 
-    reference = masking 안 한(또는 random) 조건, treatment = top masking 조건.
-    delta > 0 이면 treatment 쪽 성능이 더 많이 떨어진 것이다.
+    reference = the unmasked (or random) condition, treatment = top masking.
+    delta > 0 means performance fell further under the treatment.
     """
     difference = reference - treatment
     finite = np.isfinite(difference)
@@ -183,15 +183,15 @@ def summarize_mask_curve(
     n_boot: int = 2000,
     seed: int = 42,
 ) -> dict[str, Any]:
-    """masking 성능 곡선 요약.
+    """Summary of the masking performance curve.
 
-    반환 구조
+    Returns
     ---------
-    ``base``        masking 없는 원본 macro 지표
-    ``curve``       비율별 top/random/bottom 의 macro PR·ROC
-    ``paired``      비율별 (random − top), (base − top) 의 단백질 재표집 CI
-    ``aopc``        비율 평균 성능 하락
-    ``verdict``     주 판정 — 주 비율에서 random 대비 top 하락이 유의한가
+    ``base``        macro metrics without masking
+    ``curve``       macro PR and ROC for top/random/bottom at each ratio
+    ``paired``      protein-resampled CI of (random - top) and (base - top) per ratio
+    ``aopc``        performance drop averaged over ratios
+    ``verdict``     the main reading: is the top drop significant against random
     """
     finalized = runner.finalize()
 
@@ -250,16 +250,16 @@ def summarize_mask_curve(
         for mode in runner.modes
     }
 
-    # 주 판정 비율: 0.10 이 있으면 그것, 없으면 중앙값에 가장 가까운 비율
+    # main ratio: 0.10 when present, otherwise the one nearest the median
     primary_ratio = 0.10 if 0.10 in runner.ratios else runner.ratios[len(runner.ratios) // 2]
     primary = paired[f"{primary_ratio:.2f}"]["random_minus_top_pr"]
     if primary["ci_lower"] > 0:
-        verdict = ("통과 — top masking 이 random masking 보다 macro PR 을 유의하게 더 떨어뜨린다. "
-                   "모델이 지목한 residue 가 성능을 떠받치고 있다.")
+        verdict = ("pass -- top masking lowers macro PR significantly more than random "
+                   "masking does; the residues the model picked carry the performance.")
     elif primary["ci_upper"] < 0:
-        verdict = "역전 — top masking 이 random 보다 성능을 덜 떨어뜨린다. selector 가 잘못 짚고 있다."
+        verdict = "reversed -- top masking lowers performance less than random; the selector is wrong."
     else:
-        verdict = "구별되지 않음 — top 과 random 의 성능 하락 차이가 CI 안에서 0을 포함한다."
+        verdict = "indistinguishable -- the CI of the top-minus-random drop includes 0."
 
     return {
         "base": {
@@ -275,19 +275,19 @@ def summarize_mask_curve(
         "aopc": aopc,
         "primary_ratio": primary_ratio,
         "verdict": verdict,
-        "note": ("selector 는 necessity loss 로 top-vs-random 차이를 직접 최적화하므로 이 지표는 "
-                 "부분적으로 순환적이다. 학습에 쓰이지 않은 epitope 라벨 대조를 함께 보고할 것."),
+        "note": ("The selector optimizes top-vs-random directly through the necessity loss, "
+                 "so this metric is partly circular. Report the epitope-label control too."),
     }
 
 
 # =============================================================================
-# 2. epitope ±window 관용 지표
+# 2. tolerant epitope +-window metrics
 # =============================================================================
 
 def _dilate(position: np.ndarray, y: np.ndarray, tolerance: int) -> np.ndarray:
-    """단백질 좌표에서 양성 라벨을 ±tolerance residue 만큼 확장.
+    """Widen positive labels by +-tolerance residues in protein coordinates.
 
-    배열 인덱스가 아니라 **실제 residue 위치**를 기준으로 확장한다.
+    Widening follows **the actual residue position**, not the array index.
     """
     if tolerance <= 0:
         return y.astype(bool)
@@ -308,13 +308,13 @@ def tolerant_epitope_overlap(
     n_random: int = 100,
     seed: int = 42,
 ) -> dict[str, Any]:
-    """selector 상위 k 위치가 epitope 의 ±t residue 안에 들어가는가.
+    """Whether the selector's top k positions fall within +-t residues of an epitope.
 
-    ``flank_only`` 은 확장분에서 원래 양성을 **뺀** 라벨로 계산한다.
-    측면 가설(selector 가 epitope 자체는 피하고 그 옆을 고른다)의 직접 검정이다.
+    ``flank_only`` computes on labels with the original positives **subtracted** from
+    the widened set: a direct test of the flank hypothesis.
     """
     if records.score is None:
-        return {"available": False, "reason": "selector score 가 수집되지 않았습니다."}
+        return {"available": False, "reason": "selector scores were not collected."}
 
     rng = np.random.default_rng(seed)
     results: dict[str, Any] = {"available": True, "selection_ratio": float(selection_ratio),
@@ -378,21 +378,21 @@ def tolerant_epitope_overlap(
     wide_lift = widest.get("lift_over_random", float("nan"))
     flank_lift = widest.get("flank_only", {}).get("lift_over_random", float("nan"))
     if np.isfinite(base_lift) and base_lift > 1.0:
-        verdict = "selector 가 epitope residue 자체를 직접 짚는다."
+        verdict = "the selector points at epitope residues themselves."
     elif np.isfinite(wide_lift) and wide_lift > 1.0:
-        verdict = ("selector 가 epitope 자체는 아니지만 그 근방을 짚는다 — 측면 가설 지지. "
-                   "flank_only lift 를 함께 확인할 것.")
+        verdict = ("the selector points near the epitope but not at it -- supports the flank "
+                   "hypothesis; check the flank_only lift as well.")
     elif np.isfinite(flank_lift) and flank_lift > 1.0:
-        verdict = "확장 라벨 전체로는 무작위 이하지만 측면만 보면 무작위 이상 — 해석 주의."
+        verdict = "below random on the widened labels but above it on the flanks alone -- read with care."
     else:
-        verdict = ("어떤 관용창에서도 무작위를 넘지 못한다. selector 위치는 epitope 와 무관하거나 "
-                   "체계적으로 회피하고 있다. 설명 타당성 주장은 불가.")
+        verdict = ("no tolerance window beats random. The selector's positions are unrelated "
+                   "to the epitope or avoid it systematically; no plausibility claim holds.")
     results["verdict"] = verdict
     return results
 
 
 # =============================================================================
-# 3. 레코드 덤프 — 앞으로 사후 진단은 test 재실행 없이
+# 3. record dump -- so post-hoc diagnostics need no further test pass
 # =============================================================================
 
 def save_records_npz(records: ResidueRecords, path: Path | str) -> None:
@@ -431,7 +431,7 @@ def load_records_npz(path: Path | str) -> ResidueRecords:
 # =============================================================================
 
 def _selfcheck() -> int:
-    """합성 데이터로 관용 지표와 곡선 요약 로직을 검증."""
+    """Check the tolerance metric and the curve summary on synthetic data."""
     rng = np.random.default_rng(0)
     n_proteins, length = 40, 200
     protein_id, position, y, score, group = [], [], [], [], []
@@ -439,7 +439,7 @@ def _selfcheck() -> int:
         labels = np.zeros(length, dtype=np.int64)
         for centre in rng.choice(np.arange(10, length - 10), size=4, replace=False):
             labels[centre - 2: centre + 3] = 1
-        # selector 를 '양성 바로 옆 2 residue' 에 몰아준다 — 측면 가설을 인위적으로 만듦
+        # push the selector onto the 2 residues beside each positive: a synthetic flank case
         flank = np.zeros(length)
         idx = np.flatnonzero(labels)
         for i in idx:
@@ -461,21 +461,21 @@ def _selfcheck() -> int:
         n_proteins=n_proteins, n_duplicates_merged=0,
     )
     result = tolerant_epitope_overlap(records, selection_ratio=0.10, tolerances=(0, 1, 2, 3, 4))
-    print("=== tolerant_epitope_overlap 자체검증 ===")
-    print("설계: selector 는 epitope 에서 정확히 ±3 떨어진 위치만 고른다.")
-    print("기대: tolerance 0~2 는 lift≈0, tolerance 3 이상에서 lift≫1\n")
+    print("=== tolerant_epitope_overlap self-check ===")
+    print("design: the selector picks only positions exactly +-3 from an epitope.")
+    print("expected: lift near 0 for tolerance 0-2, well above 1 from tolerance 3\n")
     for tolerance, entry in result["by_tolerance"].items():
         flank = entry.get("flank_only", {})
         print(f"  ±{tolerance}  lift {entry['lift_over_random']:6.3f}  "
               f"prec {entry['precision_at_k']:.4f} vs random {entry['random_precision_at_k']:.4f}"
               f"   | flank_only lift {flank.get('lift_over_random', float('nan')):6.3f}")
-    print(f"\n  판정: {result['verdict']}")
+    print(f"\n  verdict: {result['verdict']}")
 
     lifts = [result["by_tolerance"][t]["lift_over_random"] for t in ("0", "1", "2", "3")]
-    assert lifts[0] < 0.5, f"tolerance 0 에서 lift 가 낮아야 하는데 {lifts[0]}"
-    assert lifts[3] > 2.0, f"tolerance 3 에서 lift 가 커야 하는데 {lifts[3]}"
+    assert lifts[0] < 0.5, f"lift at tolerance 0 should be low but is {lifts[0]}"
+    assert lifts[3] > 2.0, f"lift at tolerance 3 should be large but is {lifts[3]}"
 
-    print("\n=== _dilate 자체검증 ===")
+    print("\n=== _dilate self-check ===")
     pos = np.array([10, 11, 12, 13, 14, 15])
     lab = np.array([0, 0, 1, 0, 0, 0])
     for t in (0, 1, 2):
@@ -483,13 +483,13 @@ def _selfcheck() -> int:
     assert _dilate(pos, lab, 1).astype(int).tolist() == [0, 1, 1, 1, 0, 0]
     assert _dilate(pos, lab, 2).astype(int).tolist() == [1, 1, 1, 1, 1, 0]
 
-    # 위치에 구멍이 있어도 인덱스가 아니라 좌표 기준인지
+    # a gap in the positions must still widen by coordinate, not by index
     pos_gap = np.array([10, 11, 50, 51])
     lab_gap = np.array([0, 1, 0, 0])
-    assert _dilate(pos_gap, lab_gap, 1).astype(int).tolist() == [1, 1, 0, 0], "좌표 기준 확장 실패"
-    print("  좌표에 구멍이 있어도 인덱스가 아닌 위치 기준으로 확장됨 ✓")
+    assert _dilate(pos_gap, lab_gap, 1).astype(int).tolist() == [1, 1, 0, 0], "coordinate widening failed"
+    print("  widened by position rather than index even across a gap")
 
-    print("\n=== _paired_delta 자체검증 ===")
+    print("\n=== _paired_delta self-check ===")
     reference = np.full(50, 0.40)
     treatment = np.full(50, 0.25) + rng.normal(0, 0.02, size=50)
     delta = _paired_delta(reference, treatment, n_boot=2000, seed=1)
@@ -497,21 +497,21 @@ def _selfcheck() -> int:
           f"p={delta['p_two_sided']:.3g}")
     assert delta["ci_lower"] > 0
 
-    print("\n모든 자체검증 통과.")
+    print("\nall self-checks passed.")
     return 0
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="패치 ③ — masking 곡선 / epitope 관용 지표")
+    parser = argparse.ArgumentParser(description="masking curves and tolerant epitope metrics")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    tol = sub.add_parser("tolerance", help="저장된 npz 로 epitope ±window 재계산 (GPU 불필요)")
+    tol = sub.add_parser("tolerance", help="recompute epitope +-window from a stored npz (no GPU)")
     tol.add_argument("--npz", type=Path, required=True)
     tol.add_argument("--selection-ratio", type=float, default=0.10)
     tol.add_argument("--tolerances", default="0,1,2,3,4")
     tol.add_argument("--out", type=Path, default=None)
 
-    sub.add_parser("selfcheck", help="합성 데이터 자체검증")
+    sub.add_parser("selfcheck", help="self-check on synthetic data")
 
     args = parser.parse_args()
     if args.command == "selfcheck":
@@ -524,7 +524,7 @@ def main() -> int:
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(text, encoding="utf-8")
-        print(f"저장: {args.out}")
+        print(f"written: {args.out}")
     print(text)
     return 0
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""논문 4.1절·5절(Discussion)에 인쇄되는 모든 수치를 b62 실행으로 다시 계산한다 (2026-12-21).
+"""Recompute every number printed in Section 4.1 and Section 5 (Discussion) from the b62 runs.
 
-agg_backbone_compare.py 의 적재·CI 로직을 그대로 재사용하고 우리 쪽 실행 폴더만
-b62/ 로 바꾼다. CRISPR-Leenay 는 가이드 DNA 라 BLOSUM 항이 처음부터 꺼져 있어
-재실행 대상이 아니므로 보고된 d_base 값을 그대로 쓴다.
+The loading and CI logic is reused unchanged from agg_backbone_compare.py; only our run
+directories change to b62/. CRISPR-Leenay is guide DNA, so the BLOSUM term was off from the
+start there and its reported d_base values are used as they are.
 
     python3 agg_paper_numbers_b62.py
 """
@@ -13,15 +13,15 @@ import statistics
 
 import agg_backbone_compare as A
 
-# 우리 쪽만 b62 로 교체. Crispr 는 재실행 대상이 아니다.
+# only our side switches to b62; Crispr is not part of that set
 A.TASK_DIR = {k: ("d_base" if k == "Crispr" else "b62") for k in A.TASK_DIR}
-# 성능 비교에서 SAbDab-Liberis 를 뺀다 (A.PERF_EXCLUDE 의 주석 참고). 이 스크립트는
-# 4.1절과 Discussion 의 성능 수치만 만들므로 여기서 걸러도 다른 분석에 영향이 없다.
-# 표 2 에는 행을 그대로 싣되 통계에서만 빼므로, 거르기 전의 사본을 남겨 둔다.
+# Drop SAbDab-Liberis from the performance comparison (see the note on A.PERF_EXCLUDE).
+# This script makes only the Section 4.1 and Discussion performance numbers, so filtering
+# here affects nothing else. Table 2 still prints the row, so a pre-filter copy is kept.
 ALL_TASKS = dict(A.TASKS)
 A.TASKS = {k: v for k, v in A.TASKS.items() if k not in A.PERF_EXCLUDE}
 
-# 표 2 의 문헌 보고값 (변하지 않는다). None = 미보고/비교 불가
+# values reported in the literature for Table 2 (fixed). None = not reported / not comparable
 LIT = {                       # task: (BiG-Net, DeepProtein)
     "Betalactamase":       (0.8010, 0.8740),
     "Stability":           (0.7710, 0.7670),
@@ -41,7 +41,7 @@ LIT = {                       # task: (BiG-Net, DeepProtein)
     "chen":                (0.1760, 0.1860),
     "Crispr":              (0.1150, 0.0745),
 }
-# 출력 정의·평가 단위가 달라 문헌과 직접 비교하지 않는 과제
+# tasks not compared with the literature: output definition or evaluation unit differs
 LIT_EXCLUDE = {"tap", "secondary_structure", "Fold"}
 SHOW = {
     "Betalactamase": "beta-lactamase", "Stability": "Stability",
@@ -53,8 +53,8 @@ SHOW = {
     "liberis": "SAbDab-Liberis", "tap": "TAP", "chen": "SAbDab-Chen",
     "Crispr": "CRISPR-Leenay",
 }
-ORDER_DISPLAY = list(SHOW)                 # 표 2 에 인쇄하는 순서 (제외 과제 포함)
-ORDER = [t for t in SHOW if t not in A.PERF_EXCLUDE]   # 모든 통계가 도는 순서
+ORDER_DISPLAY = list(SHOW)                 # print order for Table 2 (excluded task included)
+ORDER = [t for t in SHOW if t not in A.PERF_EXCLUDE]   # order every statistic runs over
 BACKBONES = list(A.BACKBONES)
 
 
@@ -73,9 +73,9 @@ def main() -> None:
             if got:
                 mean_ext[(b, task)] = A.ci([got[s] for s in sorted(got)])[1]
 
-    # ── 표 2 ────────────────────────────────────────────────────────────────
+    # ── Table 2 ─────────────────────────────────────────────────────────────────
     print("=" * 112)
-    print("[표 2] b62 기준 — 굵게 표시할 칸은 *")
+    print("[Table 2] from the b62 runs -- * marks the cell set in bold")
     print(f"{'Task':<20}{'metric':<10}{'CoRaPLM':>10}{'DPLM':>10}{'ESM-2':>10}"
           f"{'ESM-C':>10}{'BiG-Net':>10}{'DeepProt':>10}   bold")
     print("-" * 112)
@@ -98,15 +98,15 @@ def main() -> None:
             line += ("     ---  " if v is None else
                      f"{v:>9.4f}{'*' if k in winners else ' '}")
         print(line + "   " + (",".join(winners) if not excluded
-                              else "[성능 비교에서 제외 — 포화]"))
-    print(f"\n우리 모델이 전체(문헌 포함) 1위인 과제 {len(bold_ours)}개: "
+                              else "[excluded from the performance comparison -- saturated]"))
+    print(f"\nTasks where our model is first overall, literature included: {len(bold_ours)} -- "
           + ", ".join(SHOW[t] for t in bold_ours))
 
-    # ── 평균 1위 집계 ────────────────────────────────────────────────────────
+    # ── first-by-mean tally ──────────────────────────────────────────────────────
     print("\n" + "=" * 112)
-    print("[4.1절] 평균 1위 집계")
-    for label, group in (("동일 규모 3종 (CoRaPLM/DPLM/ESM-2)", ["CoRaPLM", "DPLM-150M", "ESM-2 150M"]),
-                         ("평가 4종 (ESM-C 포함)", ["CoRaPLM", *BACKBONES])):
+    print("[Section 4.1] first-by-mean tally")
+    for label, group in (("three at the same scale (CoRaPLM/DPLM/ESM-2)", ["CoRaPLM", "DPLM-150M", "ESM-2 150M"]),
+                         ("all four evaluated (ESM-C included)", ["CoRaPLM", *BACKBONES])):
         wins = {g: 0 for g in group}
         for task in ORDER:
             _, hib = A.TASKS[task]
@@ -123,9 +123,9 @@ def main() -> None:
                     wins[g] += 1
         print(f"  {label}: " + ", ".join(f"{g} {wins[g]}" for g in group))
 
-    # ── 짝지은 95% CI ────────────────────────────────────────────────────────
+    # ── paired 95% CI ────────────────────────────────────────────────────────────
     print("\n" + "=" * 112)
-    print("[4.1절] 짝지은 95% CI (우위 / 구분 불가 / 열위)")
+    print("[Section 4.1] paired 95% CI (ahead / indistinguishable / behind)")
     for b in BACKBONES:
         tal = {"O": [], "~": [], "X": []}
         for task in ORDER:
@@ -138,12 +138,12 @@ def main() -> None:
             _, m, _, hw = A.ci(diffs)
             tal["O" if m - hw > 0 else "X" if m + hw < 0 else "~"].append(task)
         n = sum(len(v) for v in tal.values())
-        print(f"  vs {b:<12} {len(tal['O'])}/{len(tal['~'])}/{len(tal['X'])}  (과제 {n}개)")
-        for k, name in (("O", "우위"), ("X", "열위")):
+        print(f"  vs {b:<12} {len(tal['O'])}/{len(tal['~'])}/{len(tal['X'])}  ({n} tasks)")
+        for k, name in (("O", "ahead"), ("X", "behind")):
             if tal[k]:
                 print(f"      {name}: " + ", ".join(SHOW[t] for t in tal[k]))
 
-    # 과제별 최고 대조군 대비
+    # against the best control per task
     tal = {"O": [], "~": [], "X": []}
     skipped = []
     for task in ORDER:
@@ -162,14 +162,14 @@ def main() -> None:
         _, m, _, hw = A.ci(diffs)
         tal["O" if m - hw > 0 else "X" if m + hw < 0 else "~"].append(task)
     n = sum(len(v) for v in tal.values())
-    print(f"  vs 과제별 최고 대조군  {len(tal['O'])}/{len(tal['~'])}/{len(tal['X'])}  (과제 {n}개)")
-    for k, name in (("O", "우위"), ("X", "열위")):
+    print(f"  vs best control per task  {len(tal['O'])}/{len(tal['~'])}/{len(tal['X'])}  ({n} tasks)")
+    for k, name in (("O", "ahead"), ("X", "behind")):
         if tal[k]:
             print(f"      {name}: " + ", ".join(SHOW[t] for t in tal[k]))
     if skipped:
-        print(f"      제외(시드 1개): " + ", ".join(SHOW[t] for t in skipped))
+        print(f"      excluded (one seed): " + ", ".join(SHOW[t] for t in skipped))
 
-    # 평균은 좋아졌지만 CI 가 0 을 걸치는 과제
+    # tasks whose mean improved but whose CI spans 0
     gained = []
     for task in tal["~"]:
         _, hib = A.TASKS[task]
@@ -177,11 +177,11 @@ def main() -> None:
         bn = (max if hib else min)(cand, key=cand.get)
         if better(mean_ours[task], cand[bn], hib):
             gained.append(task)
-    print("      평균은 우위지만 CI 가 0 포함: " + ", ".join(SHOW[t] for t in gained))
+    print("      ahead by mean but CI includes 0: " + ", ".join(SHOW[t] for t in gained))
 
-    # ── 5절 Discussion ──────────────────────────────────────────────────────
+    # ── Section 5, Discussion ────────────────────────────────────────────────
     print("\n" + "=" * 112)
-    print("[5절] 평균 우위 과제 수와 상대개선 중앙값")
+    print("[Section 5] tasks ahead by mean, and the median relative improvement")
     for b in BACKBONES:
         wins, rels = [], []
         for task in ORDER:
@@ -190,19 +190,19 @@ def main() -> None:
             if not mine or not got:
                 continue
             if b == "ESM-C 300M" and len(got) < 3:
-                continue              # 시드 1개 과제는 제외 (HumanPPI·IEDB)
+                continue              # skip one-seed tasks (HumanPPI, IEDB)
             mo, me = mean_ours[task], mean_ext[(b, task)]
             if better(mo, me, hib):
                 wins.append(task)
             rels.append(((mo - me) / me if hib else (me - mo) / me) * 100)
-        print(f"  vs {b:<12} 평균 우위 {len(wins)}/{len(rels)}  "
-              f"상대개선 중앙값 {statistics.median(rels):+.1f}%")
-        print(f"      우위: " + ", ".join(SHOW[t] for t in wins))
+        print(f"  vs {b:<12} ahead by mean {len(wins)}/{len(rels)}  "
+              f"median relative improvement {statistics.median(rels):+.1f}%")
+        print(f"      ahead: " + ", ".join(SHOW[t] for t in wins))
 
-    # 과제 수는 세어서 쓴다. 14 로 박아 두었더니 SAbDab-Liberis 를 성능 비교에서
-    # 뺀 뒤에도 그대로 남아 본문에 잘못된 수가 한 번 더 들어갔다 (2026-12-30).
+    # Count the tasks rather than hardcoding. A hardcoded 14 survived the removal of
+    # SAbDab-Liberis from the performance comparison and put a wrong count in the text once.
     n_lit = sum(1 for t in ORDER if t not in LIT_EXCLUDE and LIT[t][0] is not None)
-    print(f"\n[5절] 문헌 비교 (출력 정의가 같은 {n_lit}과제)")
+    print(f"\n[Section 5] against the literature ({n_lit} tasks with the same output definition)")
     for i, name in ((0, "BiG-Net"), (1, "DeepProtein")):
         for who, src in (("CoRaPLM", mean_ours),
                          ("DPLM-150M", {t: mean_ext.get(("DPLM-150M", t)) for t in ORDER})):
@@ -216,12 +216,12 @@ def main() -> None:
                     continue
                 (wins if better(mo, lit, hib) else loses).append(task)
                 rels.append(((mo - lit) / lit if hib else (lit - mo) / lit) * 100)
-            print(f"  {who:<11} vs {name:<12} 평균 우위 {len(wins)}/{len(rels)}  "
-                  f"중앙값 {statistics.median(rels):+.1f}%")
+            print(f"  {who:<11} vs {name:<12} ahead by mean {len(wins)}/{len(rels)}  "
+                  f"median {statistics.median(rels):+.1f}%")
             if who == "CoRaPLM":
-                print(f"      {name} 쪽이 우위: " + ", ".join(SHOW[t] for t in loses))
+                print(f"      {name} ahead: " + ", ".join(SHOW[t] for t in loses))
 
-    print("\n[5절] 개별 수치")
+    print("\n[Section 5] individual numbers")
     for task in ("Fold", "secondary_structure", "subcellular", "Crispr", "IEDB"):
         _, hib = A.TASKS[task]
         mo = mean_ours.get(task)

@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""4.1절·5절·표 3 의 비교에 Holm-Bonferroni 보정을 적용한다 (2026-12-22, 검토 의견 5).
+"""Apply the Holm-Bonferroni correction to the comparisons in Section 4.1, Section 5 and Table 3.
 
-보정 없는 판정은 agg_paper_numbers_b62.py / make_tab_ablation_b62.py 와 **같은 통계**를
-쓴다. 거기서 쓰는 95% CI 가 0 을 걸치는지 여부는 같은 t 통계량의 양측 p < 0.05 와
-정확히 같은 판정이므로, 이 스크립트는 그 등가성을 먼저 확인(assert)한 뒤 p 값에
-Holm 을 적용한다.
+The uncorrected verdicts use **the same statistics** as agg_paper_numbers_b62.py and
+make_tab_ablation_b62.py. Whether their 95% CI spans 0 is exactly the same verdict as a
+two-sided p < 0.05 on the same t statistic, so this script asserts that equivalence first
+and then applies Holm to the p values.
 
-보정 단위(가족):
-  - 대조군 1종 대비 과제들  (DPLM-150M / ESM-2 150M / ESM-C 300M)
-  - 과제별 최고 대조군 대비 과제들
-  - 표 3 의 손실항 제거 비교 16 개
-각 가족 안에서만 보정한다. 가족을 하나로 합치면 같은 측정값이 여러 번 들어가
-보정이 지나치게 보수적이 된다.
+Families corrected within:
+  - the tasks against one control  (DPLM-150M / ESM-2 150M / ESM-C 300M)
+  - the tasks against the best control per task
+  - the 16 loss-ablation comparisons of Table 3
+Correction runs inside each family only. Merging them into one would enter the same
+measurement several times and make the correction far too conservative.
 
-17개 과제 비교는 시드 3개(자유도 2), 표 3 은 시드 5개(자유도 4, 2026-12-29 추가)다.
-어느 쪽이든 검정력이 낮아 보정 후 판정은 본문의 보정 없는 CI 를 대체하지 않고
-함께 보고한다.
+The 17-task comparisons have three seeds (df 2), Table 3 has five (df 4).
+Power is low either way, so the corrected verdicts do not replace the uncorrected CIs in
+the text; both are reported.
 
     python3 agg_holm_b62.py
 """
@@ -30,8 +30,8 @@ import numpy as np
 import agg_backbone_compare as A
 
 A.TASK_DIR = {k: ("d_base" if k == "Crispr" else "b62") for k in A.TASK_DIR}
-# 가족 1-4(성능 비교)에서 SAbDab-Liberis 를 뺀다. 가족 5(표 3)는 지역 TASKS 를
-# 쓰므로 영향받지 않으며, 그 과제는 절제 분석에 그대로 남는다.
+# Families 1-4 (performance) drop SAbDab-Liberis. Family 5 (Table 3) uses its own local
+# TASKS and is unaffected; the task stays in the ablation analysis.
 A.TASKS = {k: v for k, v in A.TASKS.items() if k not in A.PERF_EXCLUDE}
 
 ALPHA = 0.05
@@ -45,9 +45,9 @@ SHOW = {"Betalactamase": "beta-lactamase", "fluorescence": "Fluorescence",
         "IEDB": "IEDB", "Fold": "Fold"}
 
 
-# ---------------------------------------------------------------- 통계 ----
+# ──────────────────────────────────────────────────────── statistics ----
 def betacf(a: float, b: float, x: float) -> float:
-    """정규화 불완전 베타 함수의 연분수 (Numerical Recipes)."""
+    """Continued fraction for the regularized incomplete beta function (Numerical Recipes)."""
     tiny = 1e-30
     qab, qap, qam = a + b, a + 1.0, a - 1.0
     c, d = 1.0, 1.0 - qab * x / qap
@@ -94,24 +94,24 @@ def betainc(a: float, b: float, x: float) -> float:
 
 
 def p_two_sided(t: float, df: int) -> float:
-    """자유도 df 인 t 통계량의 양측 p 값."""
+    """Two-sided p value of a t statistic with df degrees of freedom."""
     if df <= 0 or not math.isfinite(t):
         return float("nan")
     return betainc(df / 2.0, 0.5, df / (df + t * t))
 
 
-# 자유도 2 는 닫힌 형태 p = 1 - |t|/sqrt(2+t^2) 가 있다. 구현을 이것으로 검증한다.
+# df 2 has the closed form p = 1 - |t|/sqrt(2+t^2); the implementation is checked against it.
 for _t in (0.0, 0.3, 1.0, 4.3027, 12.0, 500.0):
     _closed = 1.0 - abs(_t) / math.sqrt(2.0 + _t * _t)
     assert abs(p_two_sided(_t, 2) - _closed) < 1e-12, (_t, p_two_sided(_t, 2), _closed)
-# 자유도 2 의 양측 5% 임계값은 본문이 쓰는 4.3027 이다.
+# the two-sided 5% critical value at df 2 is 4.3027, as used in the text
 assert abs(p_two_sided(4.3027, 2) - 0.05) < 1e-5
-# 표 3 은 시드 5개이므로 자유도 4, 임계값 2.7764 를 쓴다.
+# Table 3 has five seeds, so df 4 and a critical value of 2.7764
 assert abs(p_two_sided(2.7764, 4) - 0.05) < 1e-5
 
 
 def paired_p(diffs: list[float]) -> tuple[int, float, float, float]:
-    """(n, 평균차, 95% CI 반폭, p). 부호는 + 가 우리 모델 우위."""
+    """(n, mean difference, 95% CI half-width, p). A + sign means our model is ahead."""
     n = len(diffs)
     mean = sum(diffs) / n
     if n < 2:
@@ -124,7 +124,7 @@ def paired_p(diffs: list[float]) -> tuple[int, float, float, float]:
 
 
 def holm(items: list[tuple[str, float, float]]) -> list[tuple[str, float, float, bool]]:
-    """[(이름, 평균차, p)] -> p 오름차순으로 Holm 적용, 기각 여부를 덧붙인다."""
+    """[(name, mean difference, p)] -> Holm over ascending p, with the rejection flag added."""
     order = sorted(items, key=lambda r: r[2])
     m = len(order)
     out, still = [], True
@@ -141,25 +141,25 @@ def report(title: str, items: list[tuple[str, float, float]]) -> None:
     hb = [n for n, mn, _, r in res if r and mn > 0]
     hw_ = [n for n, mn, _, r in res if r and mn < 0]
     m = len(res)
-    print(f"\n{title}   비교 {m}개")
-    print(f"  보정 전   {raw_b}/{m - raw_b - raw_w}/{raw_w}")
-    print(f"  Holm 후   {len(hb)}/{m - len(hb) - len(hw_)}/{len(hw_)}")
+    print(f"\n{title}   {m} comparisons")
+    print(f"  uncorrected  {raw_b}/{m - raw_b - raw_w}/{raw_w}")
+    print(f"  after Holm   {len(hb)}/{m - len(hb) - len(hw_)}/{len(hw_)}")
     if hb:
-        print(f"      우위: {', '.join(hb)}")
+        print(f"      ahead: {', '.join(hb)}")
     if hw_:
-        print(f"      열위: {', '.join(hw_)}")
-    print("      p 작은 순: " + ", ".join(
+        print(f"      behind: {', '.join(hw_)}")
+    print("      by ascending p: " + ", ".join(
         f"{n} {p:.4f}{'*' if r else ''}" for n, _, p, r in res[:6]))
 
 
 def main() -> None:
     ours, ext = A.load_ours(), A.load_external()
     print("=" * 78)
-    print("Holm-Bonferroni 보정 (alpha = 0.05), b62 실행 기준")
-    print("형식: 유의 우위 / 구분 불가 / 유의 열위")
+    print("Holm-Bonferroni correction (alpha = 0.05), from the b62 runs")
+    print("format: significantly ahead / indistinguishable / significantly behind")
     print("=" * 78)
 
-    # ---- 가족 1-3: 대조군 1종 대비 -------------------------------------
+    # ---- families 1-3: against one control ------------------------------
     for backbone in A.BACKBONES:
         items = []
         for task, (_, hib) in A.TASKS.items():
@@ -169,12 +169,12 @@ def main() -> None:
             if len(diffs) < 2:
                 continue
             n, mean, hw, p = paired_p(diffs)
-            # CI 판정과 p 판정이 같은지 확인한다 (같은 t 통계량)
+            # the CI verdict and the p verdict must agree (same t statistic)
             assert (p <= ALPHA) == (mean - hw > 0 or mean + hw < 0), (task, backbone, p, mean, hw)
             items.append((SHOW[task], mean, p))
         report(f"vs {backbone}", items)
 
-    # ---- 가족 4: 과제별 최고 대조군 대비 --------------------------------
+    # ---- family 4: against the best control per task --------------------
     items = []
     for task, (_, hib) in A.TASKS.items():
         mine = ours.get(task, {})
@@ -196,13 +196,13 @@ def main() -> None:
         n, mean, hw, p = paired_p(diffs)
         assert (p <= ALPHA) == (mean - hw > 0 or mean + hw < 0), (task, p, mean, hw)
         items.append((SHOW[task], mean, p))
-    report("vs 과제별 최고 대조군", items)
+    report("vs best control per task", items)
 
-    # ---- 가족 5: 표 3 의 손실항 제거 16 개 ------------------------------
-    # 이 가족만 시드 5개다 (2026-12-29, 검토 2차 의견 2번). 위의 17개 과제 가족은
-    # 대조군 값이 고정된 CSV 로 와서 시드 45/46 의 짝이 없으므로 3개로 남는다.
-    # "no BLOSUM" 열도 reported run (d_base / dl_b16sw2) 이 아니라 b62_noblosum/
-    # 에서 온다. 두 열의 치환 분포는 수학적으로 같지만 코드 버전이 달랐다.
+    # ---- family 5: the 16 loss ablations of Table 3 ---------------------
+    # Only this family has five seeds. The 17-task families above take their control values
+    # from a fixed CSV with no seed 45/46 to pair against, so they stay at three.
+    # The "no BLOSUM" column also comes from b62_noblosum/ rather than the reported run;
+    # the two columns share the same substitution distribution but ran different code.
     SEEDS5 = (42, 43, 44, 45, 46)
     DF5 = len(SEEDS5) - 1
     T5 = {2: 4.3027, 4: 2.7764}[DF5]
@@ -215,7 +215,7 @@ def main() -> None:
     def load(task, arm, seed, name):
         p = os.path.join(HERE, arm, task, "cf_rationale", f"seed_{seed}", "test", name)
         if not os.path.exists(p):
-            raise SystemExit(f"없는 파일: {p}")
+            raise SystemExit(f"missing file: {p}")
         return json.load(open(p))
 
     def values(task, arm):
@@ -228,9 +228,9 @@ def main() -> None:
                 "aopc_top": np.asarray([m["aopc"]["top"]["macro_pr"] for m in mc], float),
                 "lift": np.asarray([e["lift_over_random"] for e in ep], float)}
 
-    # 각 런이 실제로 해당 arm 으로 학습됐는지 run_config 로 확인한다.
-    # blosum_source 는 --blosum-source 인자 기록이라 --blosum-weight 0 에서도
-    # "blosum62" 로 찍힌다. arm 을 가르는 것은 가중치다.
+    # check from run_config that each run was actually trained as that arm.
+    # blosum_source only records the --blosum-source argument, so it still prints
+    # "blosum62" under --blosum-weight 0. The weight is what separates the arms.
     for name, arm in ARMS:
         for task in TASKS:
             for s in SEEDS5:
@@ -255,11 +255,11 @@ def main() -> None:
                 p = p_two_sided(d / se, DF5) if se > 0 else (1.0 if d == 0 else 0.0)
                 assert (p <= ALPHA) == sig_ci, (task, label, name, p, d, se)
                 items.append((f"{SHOW[task]} {label} / {name}", d, p))
-    report(f"표 3 손실항 제거 (시드 {len(SEEDS5)}개, 자유도 {DF5})", items)
+    report(f"Table 3 loss ablations ({len(SEEDS5)} seeds, df {DF5})", items)
 
     print("\n" + "=" * 78)
-    print("주의: 17개 과제 비교는 시드 3개(자유도 2), 표 3 은 시드 5개(자유도 4)다.")
-    print("      어느 쪽이든 검정력이 낮아 '차이 없음'은 동등성의 근거가 못 된다.")
+    print("Note: the 17-task comparisons have three seeds (df 2), Table 3 has five (df 4).")
+    print("      Power is low either way, so 'no difference' is not evidence of equivalence.")
 
 
 if __name__ == "__main__":

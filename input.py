@@ -266,14 +266,14 @@ def _required_columns(config: DatasetConfig) -> list[str]:
 def load_raw_split(name: str, split: str, data_root: str | Path | None = None) -> pd.DataFrame:
     config = get_dataset_config(name)
     path = get_file_path(config, split, data_root)
-    log(f"[{config.name}/{split}] 경로 확인: {path}")
+    log(f"[{config.name}/{split}] path checked: {path}")
     if not path.is_file():
         raise FileNotFoundError(f"Required CSV not found: {path}")
     start = time.perf_counter()
     # dtype=str prevents pandas overflow for very long residue-label strings.
     df = pd.read_csv(path, dtype=str, low_memory=False)
     elapsed = time.perf_counter() - start
-    log(f"[{config.name}/{split}] 데이터 로딩 완료: {len(df):,} rows, {len(df.columns)} columns, {elapsed:.3f}s", "DONE")
+    log(f"[{config.name}/{split}] data loaded: {len(df):,} rows, {len(df.columns)} columns, {elapsed:.3f}s", "DONE")
     return df
 
 
@@ -293,7 +293,7 @@ def validate_dataframe(df: pd.DataFrame, config: DatasetConfig, split: str) -> d
     }
     problems = sum(null_counts.values()) + sum(empty_counts.values())
     status = "WARN" if problems else "DONE"
-    log(f"[{config.name}/{split}] 필수 컬럼 검증 완료: null={sum(null_counts.values())}, empty={sum(empty_counts.values())}", status)
+    log(f"[{config.name}/{split}] required columns validated: null={sum(null_counts.values())}, empty={sum(empty_counts.values())}", status)
     return result
 
 
@@ -369,7 +369,7 @@ def _sample_id(row_index: Any, row: pd.Series, config: DatasetConfig, split: str
 
 
 def parse_dataframe(df: pd.DataFrame, config: DatasetConfig, split: str) -> pd.DataFrame:
-    log(f"[{config.name}/{split}] 파서 시작: {config.parser}")
+    log(f"[{config.name}/{split}] parser started: {config.parser}")
     records: list[dict[str, Any]] = []
     failures: list[str] = []
     for row_index, row in df.iterrows():
@@ -424,7 +424,7 @@ def parse_dataframe(df: pd.DataFrame, config: DatasetConfig, split: str) -> pd.D
         preview = "\n  ".join(failures[:10])
         raise ValueError(f"[{config.name}/{split}] parsing failed ({len(failures)} shown/encountered):\n  {preview}")
     parsed = pd.DataFrame.from_records(records)
-    log(f"[{config.name}/{split}] 파싱 완료: {len(parsed):,} samples, columns={list(parsed.columns)}", "DONE")
+    log(f"[{config.name}/{split}] parsed: {len(parsed):,} samples, columns={list(parsed.columns)}", "DONE")
     return parsed
 
 
@@ -537,7 +537,7 @@ def inspect_dataset(
             raw_df = load_raw_split(config.name, split, data_root)
             if max_rows is not None:
                 raw_df = raw_df.head(max_rows).copy()
-                log(f"[{config.name}/{split}] --max-rows 적용: {len(raw_df):,} rows", "INFO")
+                log(f"[{config.name}/{split}] --max-rows applied: {len(raw_df):,} rows", "INFO")
             validation = validate_dataframe(raw_df, config, split)
             df = parse_dataframe(raw_df, config, split) if parse else raw_df
             summary = summarize_dataframe(df, config, split, parsed=parse) if stats else {"rows": len(df)}
@@ -548,7 +548,7 @@ def inspect_dataset(
             if show_sample:
                 print_sample(df, parsed=parse)
         except Exception as exc:
-            log(f"[{config.name}/{split}] 실패: {type(exc).__name__}: {exc}", "ERROR")
+            log(f"[{config.name}/{split}] failed: {type(exc).__name__}: {exc}", "ERROR")
             report["splits"][split] = {"status": "failed", "error": f"{type(exc).__name__}: {exc}"}
     return report
 
@@ -582,18 +582,18 @@ def main() -> int:
     if args.list or args.dataset is None:
         print_registry()
         if args.dataset is None:
-            print("\n사용 예: python 0_input.py --dataset BinarySubcellular --parse --stats --show-sample")
+            print("\nExample: python 0_input.py --dataset BinarySubcellular --parse --stats --show-sample")
             return 0
-    log(f"데이터 루트: {data_root}")
+    log(f"data root: {data_root}")
     if not data_root.is_dir():
-        log(f"데이터 루트를 찾을 수 없습니다: {data_root}", "ERROR")
+        log(f"data root not found: {data_root}", "ERROR")
         return 2
     if args.dataset.strip().lower() == "all":
         names = list(DATASET_CONFIGS)
     else:
         names = [resolve_dataset_name(item.strip()) for item in args.dataset.split(",") if item.strip()]
     splits = SPLITS if args.split == "all" else (args.split,)
-    log(f"실행 대상: datasets={names}, splits={list(splits)}, parse={args.parse}")
+    log(f"targets: datasets={names}, splits={list(splits)}, parse={args.parse}")
     all_reports: dict[str, Any] = {}
     for name in names:
         all_reports[name] = inspect_dataset(
@@ -611,12 +611,12 @@ def main() -> int:
         for split_result in dataset_report["splits"].values()
     )
     print("\n" + "=" * 100)
-    log(f"전체 점검 완료: success={successes}, failed={failures}", "DONE" if failures == 0 else "WARN")
+    log(f"all checks done: success={successes}, failed={failures}", "DONE" if failures == 0 else "WARN")
     if args.save_report:
         output_path = args.save_report.expanduser().resolve()
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(json.dumps(all_reports, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
-        log(f"JSON report 저장 완료: {output_path}", "DONE")
+        log(f"JSON report written: {output_path}", "DONE")
     return 1 if failures else 0
 
 

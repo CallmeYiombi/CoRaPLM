@@ -1,31 +1,31 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""cfr_eval_ext.py — CF-RationalePLM 평가 확장 모듈 (원본 파일 최소 수정용).
+"""cfr_eval_ext.py -- evaluation extensions, written to leave the original files alone.
 
-원본 evaluation.py / test.py / train_val.py / input.py 의 동작을 바꾸지 않고,
-아래 네 가지를 추가한다.
+It changes nothing in evaluation.py, test.py, train_val.py or input.py, and adds four
+things.
 
-1. 단백질 단위 macro 지표
-   현재 residue 지표는 test 전체 residue를 한 통에 넣고 계산한다(pooled). pooled는
-   "단백질끼리의 순위"와 "한 단백질 안에서 epitope 찾기"를 섞는데, 태스크는 후자다.
-   사전 감사에서 단백질 안에서 상수인 length-only 점수가 IEDB pooled ROC 0.767을 냈다
-   (BiG-Net 0.781의 95%). macro는 그 성분을 정의상 제거한다.
+1. Per-protein macro metrics
+   The residue metrics pool every test residue together. Pooling mixes "ranking proteins
+   against each other" with "finding the epitope inside one protein", and the task is the
+   latter. A length-only score, constant within a protein, reached IEDB pooled ROC 0.767
+   (95% of BiG-Net's 0.781). Macro removes that component by definition.
 
-2. chunk 겹침 중복 제거
-   residue 태스크는 step = max_residues - chunk_overlap 으로 슬라이딩하므로 겹치는
-   구간이 두 chunk에 모두 들어가고 평가에서 두 번 집계된다. 여기서는 (단백질, 절대위치)
-   기준으로 확률을 평균해 단백질 좌표로 복원한다.
+2. De-duplication of chunk overlap
+   Residue tasks slide by step = max_residues - chunk_overlap, so an overlapping stretch
+   lands in two chunks and is counted twice. Here the probabilities are averaged by
+   (protein, absolute position) and restored to protein coordinates.
 
-3. 단백질 단위 clustered bootstrap
-   한 단백질 안의 residue는 강하게 상관된다. residue 단위 재표집은 정밀도를 과대평가한다.
+3. Protein-level clustered bootstrap
+   Residues within a protein are strongly correlated; resampling residues overstates precision.
 
-4. rationale 의 독립 검증
-   selector 는 necessity loss 로 "top 변화 - random 변화"를 최대화하도록 학습되고,
-   test 는 같은 양을 보고한다. 즉 학습 목적함수를 그대로 평가지표로 쓰는 구조다.
-   IEDB / PDB / liberis 는 residue ground truth 가 있으므로, 선택된 위치가 실제
-   epitope 와 얼마나 겹치는지를 재면 모델과 독립적인 검증이 된다.
+4. An independent check on the rationale
+   The selector is trained by the necessity loss to maximize "top change - random change",
+   and test reports the same quantity: the training objective used as the metric.
+   IEDB, PDB and liberis have residue ground truth, so measuring how far the selected
+   positions overlap real epitopes gives a check independent of the model.
 
-사용 예 (파이프라인 밖, 모델 없이 baseline 만):
+Example (outside the pipeline, baselines only, no model):
 
     python cfr_eval_ext.py baseline --dataset PDB --data-root ../final_dataset \
         --out reports/baseline_PDB.json
@@ -45,7 +45,7 @@ import numpy as np
 from scipy import stats
 from sklearn.metrics import average_precision_score, f1_score, roc_auc_score
 
-# 원본 sample_id 규칙: f"{원본ID}__{start}_{end}"  (train_val.SequenceTaskDataset)
+# sample_id convention: f"{protein_id}__{start}_{end}"  (train_val.SequenceTaskDataset)
 CHUNK_RE = re.compile(r"^(?P<parent>.+)__(?P<start>\d+)_(?P<end>\d+)$")
 
 __all__ = [
@@ -58,11 +58,11 @@ __all__ = [
 
 
 # =============================================================================
-# 공통 헬퍼
+# shared helpers
 # =============================================================================
 
 def _np(value: Any) -> np.ndarray:
-    """torch.Tensor / numpy / list 를 모두 numpy 로."""
+    """torch.Tensor, numpy or list -> numpy."""
     if value is None:
         return None  # type: ignore[return-value]
     if hasattr(value, "detach"):
@@ -73,8 +73,8 @@ def _np(value: Any) -> np.ndarray:
 def parse_chunk_id(sample_id: str) -> tuple[str, int]:
     """'Protein 2464__894_1916' -> ('Protein 2464', 894).
 
-    chunk 접미사가 없으면 (원본ID, 0). '__truncated_1022' 같은 비-chunk 접미사도
-    원본 ID 로 되돌린다.
+    Without a chunk suffix, returns (protein_id, 0). A non-chunk suffix such as
+    '__truncated_1022' is also reduced to the protein id.
     """
     text = str(sample_id)
     match = CHUNK_RE.match(text)
@@ -86,31 +86,31 @@ def parse_chunk_id(sample_id: str) -> tuple[str, int]:
 
 
 # =============================================================================
-# residue 레코드 수집 (chunk 겹침 제거 + 단백질 id 복원)
+# residue record collection (overlap removed, protein id restored)
 # =============================================================================
 
 @dataclass
 class ResidueRecords:
-    """단백질 좌표로 복원된 residue 단위 예측."""
+    """Residue-level predictions restored to protein coordinates."""
 
     protein_id: np.ndarray          # (N,) str
-    position: np.ndarray            # (N,) int, 단백질 내 절대 residue 인덱스
+    position: np.ndarray            # (N,) int, absolute residue index within the protein
     y: np.ndarray                   # (N,) int, 0/1
     prob: np.ndarray                # (N,) float, P(positive)
-    score: np.ndarray | None        # (N,) float, selector rationale score (있으면)
-    group: np.ndarray               # (N,) int, 단백질 인덱스
+    score: np.ndarray | None        # (N,) float, selector rationale score if present
+    group: np.ndarray               # (N,) int, protein index
     n_proteins: int
-    n_duplicates_merged: int        # chunk 겹침으로 평균된 residue 수
+    n_duplicates_merged: int        # residues averaged away as chunk overlap
 
     def per_protein(self) -> list[np.ndarray]:
         return [np.flatnonzero(self.group == g) for g in range(self.n_proteins)]
 
 
 class ResidueCollector:
-    """배치 루프 안에서 한 줄로 호출해 residue 레코드를 모은다.
+    """One call inside the batch loop collects the residue records.
 
-    원본 코드의 ``residue_actual`` / ``residue_probability`` 누적을 대체하지 않고
-    **추가로** 붙이면 된다(원본 pooled 지표는 그대로 유지).
+    It is added alongside the original ``residue_actual`` and ``residue_probability``
+    accumulation rather than replacing it; the pooled metrics stay as they were.
     """
 
     def __init__(self) -> None:
@@ -129,16 +129,16 @@ class ResidueCollector:
         valid_mask: Any,
         scores: Any = None,
     ) -> None:
-        """한 배치 분량을 누적.
+        """Accumulate one batch.
 
         Parameters
         ----------
-        raw_batch : collator 가 만든 배치 (``sample_ids`` 필요)
-        targets : (B, T) 라벨, IGNORE_INDEX 포함 가능
-        probability : (B, T, C) softmax 또는 (B, T) 양성확률
-        valid_mask : (B, T) bool — 원본 코드의
+        raw_batch : the batch built by the collator (``sample_ids`` required)
+        targets : (B, T) labels, IGNORE_INDEX allowed
+        probability : (B, T, C) softmax, or (B, T) positive-class probability
+        valid_mask : (B, T) bool, as in the original code
             ``batch["valid_mask"] & batch["targets"].ne(IGNORE_INDEX)``
-        scores : (B, T) selector rationale score (선택)
+        scores : (B, T) selector rationale score (optional)
         """
         target_array = _np(targets)
         prob_array = _np(probability)
@@ -156,7 +156,7 @@ class ResidueCollector:
 
         rows = row_index[valid]
         tokens = token_index[valid]
-        # 토큰 0 은 BOS. residue 위치 = 토큰 위치 - 1, 절대 위치 = chunk_start + 그 값.
+        # token 0 is BOS: residue index = token index - 1, absolute = chunk_start + that
         self._pid.append(parents[rows])
         self._pos.append(starts[rows] + tokens - 1)
         self._y.append(target_array[valid].astype(np.int64))
@@ -168,9 +168,9 @@ class ResidueCollector:
             self._score.append(_np(scores)[valid].astype(np.float64))
 
     def finalize(self) -> ResidueRecords:
-        """chunk 겹침을 평균해 단백질 좌표의 유일한 residue 집합을 만든다."""
+        """Average the chunk overlap into one residue set in protein coordinates."""
         if not self._pid:
-            raise ValueError("수집된 residue 가 없습니다.")
+            raise ValueError("no residues were collected.")
         pid = np.concatenate(self._pid)
         pos = np.concatenate(self._pos)
         y = np.concatenate(self._y)
@@ -187,7 +187,7 @@ class ResidueCollector:
         prob_mean = prob_sum / counts
 
         y_first = np.zeros(n_unique, dtype=np.int64)
-        y_first[inverse] = y                      # 겹침 구간의 라벨은 동일하므로 대표값
+        y_first[inverse] = y                      # labels agree across the overlap
         pos_first = np.zeros(n_unique, dtype=np.int64)
         pos_first[inverse] = pos
         group_first = np.zeros(n_unique, dtype=np.int64)
@@ -213,12 +213,12 @@ class ResidueCollector:
 
 
 # =============================================================================
-# macro 지표 + 단백질 단위 bootstrap
+# macro metrics and the protein-level bootstrap
 # =============================================================================
 
 def _per_protein(y: np.ndarray, value: np.ndarray, group: np.ndarray,
                  fn) -> tuple[np.ndarray, np.ndarray]:
-    """단백질별 지표와 '두 클래스가 모두 있는가' 마스크."""
+    """Per-protein metrics and a mask for "has both classes"."""
     n_groups = int(group.max()) + 1 if group.size else 0
     out = np.full(n_groups, np.nan)
     ok = np.zeros(n_groups, dtype=bool)
@@ -233,9 +233,9 @@ def _per_protein(y: np.ndarray, value: np.ndarray, group: np.ndarray,
 
 
 def macro_scores(y: np.ndarray, prob: np.ndarray, group: np.ndarray) -> dict[str, Any]:
-    """단백질별로 계산해 평균한 지표.
+    """Metrics computed per protein and averaged.
 
-    length-only 처럼 단백질 안에서 상수인 점수는 macro_roc_auc 가 정의상 0.5 가 된다.
+    A score constant within a protein, like length-only, gets macro_roc_auc 0.5 by definition.
     """
     roc, ok = _per_protein(y, prob, group, roc_auc_score)
     ap, _ = _per_protein(y, prob, group, average_precision_score)
@@ -254,10 +254,10 @@ def macro_scores(y: np.ndarray, prob: np.ndarray, group: np.ndarray) -> dict[str
 def cluster_bootstrap_ci(y: np.ndarray, prob: np.ndarray, group: np.ndarray,
                          metric: str = "macro_pr_auc", n_boot: int = 1000,
                          seed: int = 42, confidence: float = 0.95) -> dict[str, float]:
-    """단백질을 재표집하는 percentile CI.
+    """Percentile CI from resampling proteins.
 
-    macro 계열은 단백질별 값의 평균이므로 그 벡터를 직접 재표집한다(정확·고속).
-    pooled 계열은 매 draw 마다 residue 를 다시 모아 계산한다.
+    Macro metrics are means over proteins, so that vector is resampled directly: exact and fast.
+    Pooled metrics re-gather the residues on every draw.
     """
     rng = np.random.default_rng(seed)
     n_groups = int(group.max()) + 1 if group.size else 0
@@ -295,13 +295,13 @@ def paired_cluster_bootstrap(y: np.ndarray, prob_a: np.ndarray, prob_b: np.ndarr
                              group: np.ndarray, metric: str = "macro_pr_auc",
                              n_boot: int = 2000, seed: int = 42,
                              confidence: float = 0.95) -> dict[str, Any]:
-    """같은 test residue 에 대한 두 모델의 차이. 두 CI 가 겹치는지 보는 것보다 훨씬 민감하다."""
+    """Difference between two models on the same test residues. Far more sensitive than asking whether two CIs overlap."""
     rng = np.random.default_rng(seed)
     n_groups = int(group.max()) + 1 if group.size else 0
     alpha = 1.0 - confidence
 
     if not metric.startswith("macro_"):
-        raise ValueError("paired 비교는 macro 지표에 대해 정의되어 있습니다.")
+        raise ValueError("the paired comparison is defined for macro metrics.")
     key = "_per_protein_ap" if metric == "macro_pr_auc" else "_per_protein_roc"
     va = macro_scores(y, prob_a, group)[key]
     vb = macro_scores(y, prob_b, group)[key]
@@ -315,13 +315,13 @@ def paired_cluster_bootstrap(y: np.ndarray, prob_a: np.ndarray, prob_b: np.ndarr
     return {
         "delta": point, "ci_lower": lower, "ci_upper": upper,
         "p_two_sided": min(1.0, p_value), "metric": metric, "n_groups": n_groups,
-        "verdict": "A>B" if lower > 0 else "B>A" if upper < 0 else "구별되지 않음",
+        "verdict": "A>B" if lower > 0 else "B>A" if upper < 0 else "indistinguishable",
     }
 
 
 def extended_residue_metrics(records: ResidueRecords, threshold: float | None = None,
                              n_boot: int = 1000, seed: int = 42) -> dict[str, Any]:
-    """원본 metrics dict 에 merge 할 확장 지표."""
+    """Extension metrics to merge into the original metrics dict."""
     y, prob, group = records.y, records.prob, records.group
     macro = macro_scores(y, prob, group)
     result: dict[str, Any] = {
@@ -350,18 +350,18 @@ def extended_residue_metrics(records: ResidueRecords, threshold: float | None = 
 
 
 # =============================================================================
-# length-only 진단 baseline
+# length-only diagnostic baseline
 # =============================================================================
 
 def length_only_diagnostic(train_frame, records: ResidueRecords,
                            n_bins: int = 20) -> dict[str, Any]:
-    """단백질 길이만 쓰고 단백질 안에서는 상수인 점수.
+    """A score that uses protein length alone and is constant within a protein.
 
-    어떤 residue 가 양성인지에 대한 정보가 정의상 0 이므로 macro_roc_auc 는 0.5 다.
-    그런데도 pooled 가 높게 나오면, pooled 지표가 residue 국소화를 재고 있지 않다는 뜻이다.
+    It carries no information about which residue is positive, so macro_roc_auc is 0.5.
+    A high pooled value despite that means the pooled metric is not measuring localization.
 
-    train_frame : input.load_dataset_split(..., parse=True) 의 train DataFrame
-                  ('sequence', 'target' 컬럼 필요)
+    train_frame : the train DataFrame from input.load_dataset_split(..., parse=True)
+                  ('sequence' and 'target' columns required)
     """
     lengths = np.asarray([len(s) for s in train_frame["sequence"]], dtype=float)
     rates = np.asarray([float(np.mean(t)) for t in train_frame["target"]], dtype=float)
@@ -380,33 +380,33 @@ def length_only_diagnostic(train_frame, records: ResidueRecords,
 
     macro = macro_scores(records.y, prob, records.group)
     return {
-        "baseline": "length_only (단백질 내 상수)",
+        "baseline": "length_only (constant within a protein)",
         "pooled_roc_auc": float(roc_auc_score(records.y, prob)),
         "pooled_pr_auc": float(average_precision_score(records.y, prob)),
         "macro_roc_auc": macro["macro_roc_auc"],
         "macro_pr_auc": macro["macro_pr_auc"],
         "macro_pr_floor": macro["macro_pr_floor"],
-        "note": "macro_roc_auc 가 0.5 인 것은 정의상 그렇다. pooled 와의 격차가 곧 길이 성분이다.",
+        "note": "macro_roc_auc is 0.5 by definition; the gap to pooled is the length component.",
     }
 
 
 # =============================================================================
-# rationale 의 독립 검증 — 실제 epitope 라벨과의 겹침
+# independent check on the rationale: overlap with real epitope labels
 # =============================================================================
 
 def rationale_epitope_overlap(records: ResidueRecords, selection_ratio: float = 0.10,
                               n_random: int = 100, seed: int = 42) -> dict[str, Any]:
-    """selector 가 고른 위치가 실제 epitope 와 겹치는가.
+    """Whether the positions the selector picked overlap real epitopes.
 
-    necessity loss 로 학습된 top-vs-random drop 과 달리, 이 지표는 모델이 최적화하지
-    않은 외부 정답(epitope 라벨)을 쓰므로 순환 논증이 되지 않는다.
+    Unlike the top-vs-random drop trained by the necessity loss, this uses external ground
+    truth the model never optimized, so the argument is not circular.
 
-    records.score 가 있어야 한다(원본 branches[0]["scores"] 를 collector 에 함께 전달).
+    records.score is required: pass branches[0]["scores"] to the collector.
     """
     if records.score is None:
         return {"available": False,
-                "reason": "selector score 가 수집되지 않았습니다. "
-                          "collector.add(..., scores=original['branches'][0]['scores']) 필요."}
+                "reason": "selector scores were not collected. "
+                          "collector.add(..., scores=original['branches'][0]['scores']) is needed."}
 
     rng = np.random.default_rng(seed)
     precision, random_precision, recall, auprc, floors = [], [], [], [], []
@@ -429,7 +429,7 @@ def rationale_epitope_overlap(records: ResidueRecords, selection_ratio: float = 
         random_precision.append(float(draws.mean()))
 
     if not precision:
-        return {"available": False, "reason": "두 클래스를 모두 가진 단백질이 없습니다."}
+        return {"available": False, "reason": "no protein carries both classes."}
 
     precision = np.asarray(precision)
     random_precision = np.asarray(random_precision)
@@ -446,27 +446,27 @@ def rationale_epitope_overlap(records: ResidueRecords, selection_ratio: float = 
         "macro_auprc_of_scores": float(np.mean(auprc)),
         "macro_auprc_floor": float(np.mean(floors)),
         "wilcoxon_pvalue_greater": float(test.pvalue) if test is not None else 1.0,
-        "interpretation": "precision@k 가 random 보다 유의하게 크면, selector 가 고른 위치가 "
-                          "실제 기능 residue 와 일치한다는 뜻이다. 이 지표는 학습 목적함수와 "
-                          "무관하므로 top-vs-random drop 의 순환성을 보완한다.",
+        "interpretation": "A precision@k significantly above random means the positions the "
+                          "selector picked coincide with real functional residues. This metric "
+                          "is independent of the training objective, so it offsets the circularity.",
     }
 
 
 # =============================================================================
-# 불균형 residue 태스크용 faithfulness drop
+# faithfulness drop for imbalanced residue tasks
 # =============================================================================
 
 DROP_MODES = ("positive_only", "pos_prob_all", "abs_change")
 
 _DROP_DOC = {
     "positive_only":
-        "실제 epitope residue 에 한정한 P(양성) 하락. "
-        "'모델이 의존하던 증거를 실제로 지웠는가'를 직접 잰다. 주 지표.",
+        "Drop in P(positive) restricted to real epitope residues. "
+        "Measures directly whether the evidence the model leaned on was removed. Main metric.",
     "pos_prob_all":
-        "모든 residue 의 P(양성) 하락. 부호가 라벨에 묶이지 않는다.",
+        "Drop in P(positive) over all residues; the sign is not tied to the label.",
     "abs_change":
-        "모든 residue 의 |P(양성) 변화| 평균. 라벨과 무관한 변화량이라 "
-        "클래스 불균형에 영향받지 않는다. 가장 견고한 대조군.",
+        "Mean |change in P(positive)| over all residues. Label-independent, so class "
+        "imbalance does not affect it. The most robust control.",
 }
 
 
@@ -479,17 +479,17 @@ def _positive_probability(output: Any) -> np.ndarray:
 
 def positive_drops(original_output: Any, perturbed_output: Any, targets: Any,
                    valid_mask: Any, ignore_index: int = -100) -> dict[str, np.ndarray]:
-    """chunk 단위 drop 을 세 가지 정의로 동시에 계산.
+    """Compute the per-chunk drop under all three definitions at once.
 
-    원본 ``test.residue_sample_drop`` 은 **모든 residue 의 true-class 확률**을 평균한다.
-    IEDB 는 양성이 2.2% 라 그 값의 97.8% 가 P(음성) 이고, rationale 을 지워 모델이
-    "epitope 아님" 쪽으로 더 확신하면 다수인 음성 residue 의 true-class 확률이 올라가
-    **drop 의 부호가 뒤집힌다.** PDB 는 양성이 7.9% 라 뒤집히지 않았다.
-    태스크 특성이 아니라 지표 정의 문제이므로 여기서 라벨 불균형에 둔감한 정의를 쓴다.
+    ``test.residue_sample_drop`` averages **the true-class probability of every residue**.
+    IEDB is 2.2% positive, so 97.8% of that is P(negative); substituting the rationale and
+    pushing the model further towards "not an epitope" raises the true-class probability of
+    the negative majority and **flips the sign of the drop**. PDB, at 7.9%, does not flip.
+    That is the metric definition, not the task, so definitions insensitive to imbalance follow.
 
     Returns
     -------
-    {mode: (B,) float array}  — 유효 residue 가 없는 행은 NaN
+    {mode: (B,) float array}  -- NaN on rows with no valid residue
     """
     p_original = _positive_probability(original_output)
     p_perturbed = _positive_probability(perturbed_output)
@@ -519,17 +519,17 @@ def summarize_positive_faithfulness(
     n_bootstrap: int = 1000,
     seed: int = 42,
 ) -> dict[str, Any]:
-    """세 정의 각각에 대해 원본 ``evaluation.faithfulness_metrics`` 를 그대로 적용.
+    """Apply the original ``evaluation.faithfulness_metrics`` to each of the three definitions.
 
-    통계 처리를 원본과 동일하게 유지해야 기존 ``faithfulness.json`` 과 나란히 읽을 수 있다.
+    Keeping the statistics identical is what lets this be read beside ``faithfulness.json``.
     """
-    from evaluation import faithfulness_metrics  # 지연 import (CLI 단독 실행 대비)
+    from evaluation import faithfulness_metrics  # deferred, for standalone CLI use
 
     result: dict[str, Any] = {
         "drop_definitions": _DROP_DOC,
-        "note": "원본 faithfulness.json 은 모든 residue 의 true-class 확률 하락을 쓴다. "
-                "클래스 불균형이 큰 태스크에서는 그 정의의 부호가 뒤집힐 수 있어 "
-                "여기서 세 가지 대안 정의를 함께 보고한다.",
+        "note": "faithfulness.json uses the true-class probability drop over all residues. "
+                "On strongly imbalanced tasks that definition can flip sign, so three "
+                "alternative definitions are reported alongside it.",
         "modes": {},
     }
     for mode in DROP_MODES:
@@ -543,7 +543,7 @@ def summarize_positive_faithfulness(
                   & np.all(np.isfinite(random_stack), axis=1))
         if finite.sum() < 2:
             result["modes"][mode] = {"n": int(finite.sum()),
-                                     "skipped": "유효 표본 부족"}
+                                     "skipped": "too few valid samples"}
             continue
         metrics = faithfulness_metrics(
             top[finite], random_stack[finite], bottom[finite],
@@ -556,21 +556,21 @@ def summarize_positive_faithfulness(
     primary = result["modes"].get("positive_only", {})
     lower = primary.get("top_minus_random_ci_lower")
     result["verdict_positive_only"] = (
-        "미판정" if lower is None else
-        "통과 — top 이 random 보다 유의하게 크다" if lower > 0 else
-        "실패 — top 이 random 보다 크지 않다"
+        "undetermined" if lower is None else
+        "pass -- top is significantly greater than random" if lower > 0 else
+        "fail -- top is not greater than random"
     )
     return result
 
 
 # =============================================================================
-# seed 집계 (원본 summarize_seed_results 와 같은 형식)
+# seed aggregation, in the same format as summarize_seed_results
 # =============================================================================
 
 def summarize_extended_seeds(rows: Sequence[Mapping[str, Any]],
                              seeds: Sequence[int],
                              confidence: float = 0.95) -> dict[str, Any]:
-    """확장 지표들의 seed 평균 / SD / Student-t CI."""
+    """Seed mean, SD and Student-t CI of the extension metrics."""
     summary: dict[str, Any] = {"seeds": [int(s) for s in seeds], "n_seeds": len(rows),
                                "metrics": {}}
     if not rows:
@@ -595,11 +595,11 @@ def summarize_extended_seeds(rows: Sequence[Mapping[str, Any]],
 
 
 # =============================================================================
-# CLI — 모델 없이 length-only / 값싼 baseline 만 계산
+# CLI: the cheap baselines, length-only included, with no model
 # =============================================================================
 
 def _cheap_baseline(dataset: str, data_root: Path, n_bins: int, seed: int) -> dict[str, Any]:
-    """모델을 전혀 쓰지 않고 length-only 와 위치+window 로지스틱 회귀를 계산."""
+    """Compute length-only and a position plus window logistic regression, with no model."""
     from sklearn.linear_model import LogisticRegression
     from input import load_dataset_split
 
@@ -661,7 +661,7 @@ def _cheap_baseline(dataset: str, data_root: Path, n_bins: int, seed: int) -> di
     prob = model.predict_proba(x_test)[:, 1]
     macro = macro_scores(test_records.y, prob, test_records.group)
     result["pos_plus_window7_logreg"] = {
-        "baseline": "위치 + 아미노산 ±7 window 로지스틱 회귀",
+        "baseline": "position + amino acid +-7 window logistic regression",
         "pooled_roc_auc": float(roc_auc_score(test_records.y, prob)),
         "pooled_pr_auc": float(average_precision_score(test_records.y, prob)),
         "macro_roc_auc": macro["macro_roc_auc"], "macro_pr_auc": macro["macro_pr_auc"],
@@ -671,9 +671,9 @@ def _cheap_baseline(dataset: str, data_root: Path, n_bins: int, seed: int) -> di
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="CF-RationalePLM 평가 확장 모듈")
+    parser = argparse.ArgumentParser(description="CoRaPLM evaluation extension module")
     sub = parser.add_subparsers(dest="command", required=True)
-    baseline = sub.add_parser("baseline", help="모델 없이 값싼 baseline 계산")
+    baseline = sub.add_parser("baseline", help="compute the cheap baselines with no model")
     baseline.add_argument("--dataset", required=True, help="PDB / IEDB / liberis")
     baseline.add_argument("--data-root", type=Path, required=True)
     baseline.add_argument("--out", type=Path, default=None)
@@ -688,7 +688,7 @@ def main() -> int:
         if args.out:
             args.out.parent.mkdir(parents=True, exist_ok=True)
             args.out.write_text(text, encoding="utf-8")
-            print(f"\n저장: {args.out}")
+            print(f"\nwritten: {args.out}")
     return 0
 
 

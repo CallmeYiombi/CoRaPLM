@@ -299,6 +299,6 @@
     }
   },
   "primary_ratio": 0.1,
-  "verdict": "통과 — top masking 이 random masking 보다 macro PR 을 유의하게 더 떨어뜨린다. 모델이 지목한 residue 가 성능을 떠받치고 있다.",
-  "note": "selector 는 necessity loss 로 top-vs-random 차이를 직접 최적화하므로 이 지표는 부분적으로 순환적이다. 학습에 쓰이지 않은 epitope 라벨 대조를 함께 보고할 것."
+  "verdict": "pass -- top masking lowers macro PR significantly more than random masking does; the residues the model picked carry the performance.",
+  "note": "The selector optimizes top-vs-random directly through the necessity loss, so this metric is partly circular. Report the epitope-label control too."
 }

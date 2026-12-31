@@ -1,27 +1,27 @@
 #!/usr/bin/env python3
-"""externaldata/ 의 백본 3종 대조군과 CF-RationalePLM 을 과제별로 맞비교한다 (4~5절용).
+"""Compare the three backbone controls in externaldata/ with CoRaPLM, task by task.
 
-externaldata/ 는 정원쌤·준쌤이 돌린 백본 비교 실험 결과다(2026-12-02 수령).
-원본 실행 폴더는 `/home/genetics/junkim/lab_1/outputs_plm_compare/`,
-스크립트는 같은 폴더의 `train_val_plm_compare.py` + `test_plm_compare.py` 다.
+externaldata/ holds the backbone comparison runs carried out by the co-authors. The code
+that produced them is in baselines/: `train_val_plm_compare.py` and `test_plm_compare.py`,
+run on the same splits as ours.
 
-대조군 모델은 **백본 + 공용 MLP head** 뿐이다(`PLMTaskModel`):
-  - 서열 과제는 masked mean pooling, 잔기 과제는 토큰별 head
-  - local adapter, selector, hybrid pooling, 반사실 경로 **없음**
-따라서 이 비교의 격차는 rationale 모듈 단독 기여가 아니라
-**구조(adapter·hybrid pooling 포함) + 학습 방식 전체**의 차이다. 5절에 그대로 쓴다.
+A control model is nothing but **a backbone and a shared MLP head** (`PLMTaskModel`):
+  - masked mean pooling for sequence tasks, a per-token head for residue tasks
+  - **no** local adapter, selector, hybrid pooling or counterfactual path
+So the gap this comparison shows is not the rationale module's own contribution but the
+difference of **the whole architecture and training setup**. Section 5 says exactly that.
 
-학습 설정도 완전히 맞춰져 있지는 않다(대조군 / 우리):
-  epoch 50 / 100,  batch 8 (누적 없음) / 16×4,  backbone lr 2e-5 / 1e-5,
-  head lr 2e-4 / 1e-4,  patience 10 / 10,  max 1022 잔기·겹침 128 (같음)
+The training settings are not fully matched either (control / ours):
+  epoch 50 / 100,  batch 8 (no accumulation) / 16x4,  backbone lr 2e-5 / 1e-5,
+  head lr 2e-4 / 1e-4,  patience 10 / 10,  max 1022 residues, overlap 128 (same)
 
-IEDB 보정: 대조군은 청크 겹침을 단백질 좌표로 중복 제거해서 채점하지만
-(`aggregate_chunk_predictions`, n=415450), 우리 pooled 경로는 중복을 남긴다
-(n=439386, 인계 문서 C-3). 그래서 우리 쪽 잔기 과제는 `test_metrics.json` 의
-`ext_pooled_*`(중복 제거)를 쓴다. PDB·liberis 는 중복이 0이라 값이 같다.
+IEDB correction: the controls score after de-duplicating chunk overlap into protein
+coordinates (`aggregate_chunk_predictions`, n=415450), while our pooled path keeps the
+duplicates (n=439386). Our residue tasks therefore read `ext_pooled_*` (de-duplicated)
+from `test_metrics.json`. PDB and liberis have no overlap, so their values are unchanged.
 
-사용:
-    python3 agg_backbone_compare.py              # 표 출력 + backbone_compare.csv 저장
+Usage:
+    python3 agg_backbone_compare.py              # print the table, write backbone_compare.csv
 """
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ HERE = Path(__file__).resolve().parent
 EXT = HERE / "externaldata"
 OUT = HERE / "backbone_compare.csv"
 
-# (지표 키, 높을수록 좋은가) — status.py 의 TASKS 와 같게 맞춘다
+# (metric key, higher is better)
 TASKS: dict[str, tuple[str, bool]] = {
     "Betalactamase": ("spearman", True),
     "Stability": ("spearman", True),
@@ -55,7 +55,7 @@ TASKS: dict[str, tuple[str, bool]] = {
     "secondary_structure": ("accuracy", True),
     "Fold": ("accuracy", True),
 }
-# 우리 쪽 실행 폴더 — agg.py 의 TASK_DIR 과 같아야 한다
+# our run directories
 TASK_DIR = {
     "Betalactamase": "d_base", "Stability": "d_base", "fluorescence": "df_b16",
     "Solubility": "ds_sw2", "IEDB": "d_base", "PDB": "d_base",
@@ -64,11 +64,11 @@ TASK_DIR = {
     "tap": "dt_b16sw1", "chen": "dc_lr3_sw6", "Crispr": "d_base",
     "secondary_structure": "d_base", "Fold": "d_base",
 }
-# 2026-12-30, 검토 2차 의견 5: SAbDab-Liberis 는 **성능 비교에서만** 제외한다.
-# 네 모델이 0.9984-0.9999 로 포화돼 있고, 언어모델을 쓰지 않는 +-7 윈도우 로지스틱도
-# macro ROC-AUC 0.987 에 이르러 과제가 모델을 변별하지 못한다. 충실성·위치 편향
-# 분석과 손실항 절제(표 3)에는 그대로 쓰므로 TASKS 자체는 건드리지 않는다.
-# 성능 비교를 만드는 스크립트가 각자 이 집합으로 TASKS 를 걸러 쓴다.
+# SAbDab-Liberis is excluded from **the performance comparison only**. All four models sit
+# at 0.9984-0.9999, and a +-7 window logistic regression that uses no language model
+# reaches macro ROC-AUC 0.987, so the task does not separate models. It is still used for
+# the faithfulness and position-bias analyses and for the loss ablation (Table 3), so TASKS
+# itself is left alone; each script that builds a performance table filters with this set.
 PERF_EXCLUDE = {"liberis"}
 
 BACKBONES = {
@@ -78,12 +78,12 @@ BACKBONES = {
 }
 SEEDS = (42, 43, 44)
 TCRIT = {1: 12.7062, 2: 4.3027, 3: 3.1824}
-# 잔기 과제에서 중복 제거 값을 쓸 키 (pooled 지표만 해당)
+# keys that take the de-duplicated value on residue tasks (pooled metrics only)
 DEDUP_KEY = {"roc_auc": "ext_pooled_roc_auc", "pr_auc": "ext_pooled_pr_auc"}
 
 
 def ci(xs: list[float]) -> tuple[int, float, float, float]:
-    """(n, 평균, 표본표준편차, t 기반 95% 반폭). n<2 면 sd/반폭은 nan."""
+    """(n, mean, sample sd, t-based 95% half-width). sd and half-width are nan when n<2."""
     n = len(xs)
     mean = sum(xs) / n
     if n < 2:
@@ -93,7 +93,7 @@ def ci(xs: list[float]) -> tuple[int, float, float, float]:
 
 
 def load_ours() -> dict[str, dict[int, float]]:
-    """{과제: {시드: 값}} — 잔기 과제는 중복 제거 pooled 값을 쓴다."""
+    """{task: {seed: value}} -- residue tasks use the de-duplicated pooled value."""
     out: dict[str, dict[int, float]] = {}
     for task, (key, _) in TASKS.items():
         folder = TASK_DIR[task]
@@ -105,19 +105,19 @@ def load_ours() -> dict[str, dict[int, float]]:
             value = m.get(key)
             dedup = m.get(DEDUP_KEY.get(key, ""))
             if isinstance(dedup, (int, float)) and m.get("ext_n_duplicates_merged"):
-                value = dedup          # 청크 중복 제거판 (IEDB 만 해당)
+                value = dedup          # chunk-deduplicated (IEDB only)
             if isinstance(value, (int, float)):
                 out.setdefault(task, {})[seed] = float(value)
     return out
 
 
 def load_external() -> dict[tuple[str, str], dict[int, float]]:
-    """{(백본, 과제): {시드: 값}} — status 가 ok 인 행만."""
+    """{(backbone, task): {seed: value}} -- only rows whose status is ok."""
     out: dict[tuple[str, str], dict[int, float]] = {}
     for backbone, filename in BACKBONES.items():
         path = EXT / filename
         if not path.exists():
-            raise SystemExit(f"없는 파일: {path}")
+            raise SystemExit(f"missing file: {path}")
         for row in csv.DictReader(path.open(encoding="utf-8")):
             task = row["dataset"]
             if task not in TASKS or row.get("status") != "ok":
@@ -133,16 +133,16 @@ def main() -> None:
     ours, ext = load_ours(), load_external()
     rows = []
     print("=" * 100)
-    print(f"{'과제':<20}{'지표':<11}{'CF-RPLM':>9}", end="")
+    print(f"{'Task':<20}{'Metric':<11}{'CoRaPLM':>9}", end="")
     for b in BACKBONES:
         print(f"{b:>12}", end="")
-    print(f"  {'최고 대조군 대비 (짝지은 차이, + = 우위)':<20}")
+    print(f"  {'vs best control (paired difference, + = ours ahead)':<20}")
     print("=" * 100)
     tally: dict[str, int] = {}
     for task, (key, hib) in TASKS.items():
         mine = ours.get(task, {})
         if not mine:
-            print(f"{task:<20}(우리 결과 없음)")
+            print(f"{task:<20}(no run of ours)")
             continue
         _, mine_mean, _, _ = ci([mine[s] for s in sorted(mine)])
         line = f"{task:<20}{key:<11}{mine_mean:>9.4f}"
@@ -158,7 +158,7 @@ def main() -> None:
             line += f"{mean:>11.4f}{'*' if n < len(SEEDS) else ' '}"
             if best is None or (mean > best if hib else mean < best):
                 best, best_name = mean, backbone
-        # 최고 대조군과 시드별로 짝지어 비교한다
+        # paired with the best control, seed by seed
         verdict, text = "-", "-"
         if best_name:
             got = per_backbone[best_name][3]
@@ -194,16 +194,16 @@ def main() -> None:
         row["verdict"] = verdict
         rows.append(row)
     print("-" * 100)
-    print("판정(최고 대조군과의 짝지은 차이): "
+    print("Verdict (paired difference against the best control): "
           + "   ".join(f"{k} {v}" for k, v in sorted(tally.items())))
-    print("O = 우위, X = 열위, ~ = 구분 불가 (95% CI 가 0을 걸침), n=1 = 시드 1개라 CI 없음")
-    print("* = 그 백본의 시드가 3개 미만 (ESM-C 300M 의 HumanPPI·IEDB: seed 42 만)")
+    print("O = ahead, X = behind, ~ = indistinguishable (95% CI spans 0), n=1 = one seed, no CI")
+    print("* = fewer than three seeds for that backbone (ESM-C 300M on HumanPPI and IEDB: seed 42 only)")
     if rows:
         with OUT.open("w", newline="", encoding="utf-8") as handle:
             writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()))
             writer.writeheader()
             writer.writerows(rows)
-        print(f"\n{OUT.name} 저장 완료")
+        print(f"\n{OUT.name} written")
 
 
 if __name__ == "__main__":

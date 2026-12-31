@@ -54,13 +54,14 @@ No GPU, nothing to download. Run from the repository root:
 ```bash
 python agg_paper_numbers_b62.py          # Table 2, Section 4.1 counts, Discussion medians
 python agg_holm_b62.py                   # Holm correction, all five families
+python make_tab_ablation_b62.py          # Table 3, the loss ablations over five seeds
 python compare_mask_vs_substitution_b62.py   # Section 4.4 perturbation controls
 python agg_pos_control_b62.py            # Section 4.6 position-only controls
 ```
 
 `agg_holm_b62.py` asserts that the uncorrected verdicts reproduce the manuscript's interval-based ones
-before correcting, and checks its t-distribution code against the closed form. Progress and summary
-lines are printed in Korean.
+before correcting, and checks its t-distribution code against the closed form.
+`make_tab_ablation_b62.py` prints the body of Table 3 as LaTeX.
 
 `agg_backbone_compare.py` on its own maps tasks to the earlier run directories; use the `_b62`
 wrappers for anything that goes in the paper.

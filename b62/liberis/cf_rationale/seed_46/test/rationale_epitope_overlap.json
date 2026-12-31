@@ -9,5 +9,5 @@
   "macro_auprc_of_scores": 0.21425108275999616,
   "macro_auprc_floor": 0.057589869236912096,
   "wilcoxon_pvalue_greater": 6.096179905549882e-28,
-  "interpretation": "precision@k 가 random 보다 유의하게 크면, selector 가 고른 위치가 실제 기능 residue 와 일치한다는 뜻이다. 이 지표는 학습 목적함수와 무관하므로 top-vs-random drop 의 순환성을 보완한다."
+  "interpretation": "A precision@k significantly above random means the positions the selector picked coincide with real functional residues. This metric is independent of the training objective, so it offsets the circularity."
 }
