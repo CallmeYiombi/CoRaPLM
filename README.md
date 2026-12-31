@@ -52,15 +52,11 @@ No GPU. Each script reads the run outputs and prints the numbers as they appear 
 | --- | --- |
 | Table 2, Section 4.1 counts, Discussion medians | `agg_paper_numbers_b62.py` |
 | Holm correction, all five families | `agg_holm_b62.py` |
-| Table 3 (loss ablations, five seeds) | `paper/make_tab_ablation_b62.py` |
 | Section 4.4 perturbation controls | `compare_mask_vs_substitution_b62.py` |
 | Section 4.6 position-only controls | `agg_pos_control_b62.py` |
-| Supplementary Tables S3 to S6 | `paper/supp_tables_b62.py` |
-| Figures 1, 3, 4, 5 | `paper/figure/fig*.py` |
 
 `agg_backbone_compare.py` on its own maps tasks to the earlier run directories; use the `_b62`
-wrappers for anything that goes in the paper. The figure scripts assert their values and refuse to
-render if the data and the paper disagree.
+wrappers for anything that goes in the paper.
 
 ## Baselines
 
