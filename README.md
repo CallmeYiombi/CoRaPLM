@@ -16,15 +16,18 @@ The backbone is `Synthyra/DPLM-150M` at revision `7b27673`. Set `HF_HUB_OFFLINE=
 
 ## Data
 
-The 17 tasks are the DeepProtein benchmark splits, kept unmodified. The PEER tasks are at
-<https://github.com/jiaqingxie/DeepProtein>, except the secondary-structure training and validation
-splits, which come from the TAPE release at
-<http://s3.amazonaws.com/songlabdata/proteindata/data_pytorch/secondary_structure.tar.gz>. The six
-epitope, paratope, developability and CRISPR tasks are from Therapeutics Data Commons,
-<https://doi.org/10.7910/DVN/21LKWG>.
+`final_dataset/` holds all 17 tasks as CSV, the DeepProtein benchmark splits kept unmodified. They are
+redistributed here because the benchmark publishes LMDB files and raw source tables, not these splits.
+The PEER tasks come from <https://github.com/jiaqingxie/DeepProtein>, except the secondary-structure
+training and validation splits, which are in the TAPE release at
+<http://s3.amazonaws.com/songlabdata/proteindata/data_pytorch/secondary_structure.tar.gz>. The epitope,
+paratope, developability and CRISPR tasks are from Therapeutics Data Commons,
+<https://doi.org/10.7910/DVN/21LKWG> (CC BY 3.0 and CC BY 4.0 per dataset).
 
-The exact CSV splits used here, and the per-run outputs every reported number is read from, are in the
-Zenodo deposit named in the paper. The scripts expect `final_dataset/` beside this directory.
+`b62/` holds the reported runs and the arms beside it the ablations (`b62_nostab/`, `b62_noblosum/`),
+the PLM-only re-scoring (`*_plmeval/`) and the mask-token evaluation (`b62_mask/`, `b62_mask_prob/`).
+Per run: `run_config.json`, `test_metrics.json`, `faithfulness.json`, `mask_performance_curve.json`,
+`rationale_epitope_overlap.json` and `residue_records.npz`. Checkpoints are not here.
 
 ## Train and test
 
@@ -44,16 +47,20 @@ runs the four passes behind a reported run: training, test with the model's own 
 with PLM-only substitution, and mask-token perturbation at 10 %. Masking curves need
 `CFR_MASK_CURVE=1 CFR_MASK_RATIOS=0.05,0.10,0.20,0.30 CFR_MASK_REPEATS=2`.
 
-## Reproducing the paper from stored outputs
+## Reproducing the paper
 
-No GPU. Each script reads the run outputs and prints the numbers as they appear in the paper.
+No GPU, nothing to download. Run from the repository root:
 
-| Paper | Script |
-| --- | --- |
-| Table 2, Section 4.1 counts, Discussion medians | `agg_paper_numbers_b62.py` |
-| Holm correction, all five families | `agg_holm_b62.py` |
-| Section 4.4 perturbation controls | `compare_mask_vs_substitution_b62.py` |
-| Section 4.6 position-only controls | `agg_pos_control_b62.py` |
+```bash
+python agg_paper_numbers_b62.py          # Table 2, Section 4.1 counts, Discussion medians
+python agg_holm_b62.py                   # Holm correction, all five families
+python compare_mask_vs_substitution_b62.py   # Section 4.4 perturbation controls
+python agg_pos_control_b62.py            # Section 4.6 position-only controls
+```
+
+`agg_holm_b62.py` asserts that the uncorrected verdicts reproduce the manuscript's interval-based ones
+before correcting, and checks its t-distribution code against the closed form. Progress and summary
+lines are printed in Korean.
 
 `agg_backbone_compare.py` on its own maps tasks to the earlier run directories; use the `_b62`
 wrappers for anything that goes in the paper.

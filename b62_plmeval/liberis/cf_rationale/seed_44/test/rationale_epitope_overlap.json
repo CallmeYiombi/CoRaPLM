@@ -1,0 +1,13 @@
+{
+  "available": true,
+  "n_proteins": 205,
+  "selection_ratio": 0.1,
+  "precision_at_k": 0.3768686597954891,
+  "random_precision_at_k": 0.05803837219690878,
+  "lift_over_random": 6.4934395216474,
+  "recall_at_k": 0.7538438151199987,
+  "macro_auprc_of_scores": 0.32492518525209035,
+  "macro_auprc_floor": 0.057589869236912096,
+  "wilcoxon_pvalue_greater": 1.0845597569912812e-35,
+  "interpretation": "precision@k 가 random 보다 유의하게 크면, selector 가 고른 위치가 실제 기능 residue 와 일치한다는 뜻이다. 이 지표는 학습 목적함수와 무관하므로 top-vs-random drop 의 순환성을 보완한다."
+}

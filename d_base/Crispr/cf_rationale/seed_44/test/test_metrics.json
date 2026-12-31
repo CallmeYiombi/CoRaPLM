@@ -1,0 +1,35 @@
+{
+  "n": 304.0,
+  "mae": 0.10538277404664673,
+  "rmse": 0.14193938702905684,
+  "r2": 0.14747054090267886,
+  "spearman": 0.4982501478967366,
+  "spearman_pvalue": 1.764877671587786e-20,
+  "pearson": 0.46665594370098046,
+  "pearson_pvalue": 7.608213797843922e-18,
+  "reporting_metrics": [
+    "mae",
+    "r2",
+    "rmse"
+  ],
+  "validation_threshold": null,
+  "checkpoint_best_epoch": 25,
+  "seed": 44,
+  "n_test_samples": 304,
+  "benchmark_table": {
+    "dataset": "Crispr",
+    "display_name": "CRISPR",
+    "metric": "MAE",
+    "raw_metric_key": "mae",
+    "raw_value": 0.10538277404664673,
+    "multiplier": 1,
+    "unit": "raw",
+    "value": 0.10538277404664673,
+    "higher_is_better": false,
+    "seed": 44,
+    "stage": "test",
+    "aggregation": "sample_level",
+    "selection_metric": "mae",
+    "selection_metadata_note": "Checkpoint metadata may predate metric fixes; inspect original training history for old checkpoints."
+  }
+}

@@ -2,8 +2,4 @@ __pycache__/
 *.pyc
 *.bak
 .DS_Store
-b62*/
-d_base/
-final_dataset/
 *.pt
-*.npz

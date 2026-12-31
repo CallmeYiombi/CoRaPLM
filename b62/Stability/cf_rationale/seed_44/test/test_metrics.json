@@ -1,0 +1,35 @@
+{
+  "n": 12851.0,
+  "mae": 0.5336395587936494,
+  "rmse": 0.6050163924184073,
+  "r2": -1.1912909537240401,
+  "spearman": 0.7592474352902531,
+  "spearman_pvalue": 0.0,
+  "pearson": 0.7339225282648886,
+  "pearson_pvalue": 0.0,
+  "reporting_metrics": [
+    "spearman",
+    "mae",
+    "rmse"
+  ],
+  "validation_threshold": null,
+  "checkpoint_best_epoch": 55,
+  "seed": 44,
+  "n_test_samples": 12851,
+  "benchmark_table": {
+    "dataset": "Stability",
+    "display_name": "Stability",
+    "metric": "Spearman's",
+    "raw_metric_key": "spearman",
+    "raw_value": 0.7592474352902531,
+    "multiplier": 1,
+    "unit": "raw",
+    "value": 0.7592474352902531,
+    "higher_is_better": true,
+    "seed": 44,
+    "stage": "test",
+    "aggregation": "sample_level",
+    "selection_metric": "spearman",
+    "selection_metadata_note": "Checkpoint metadata may predate metric fixes; inspect original training history for old checkpoints."
+  }
+}

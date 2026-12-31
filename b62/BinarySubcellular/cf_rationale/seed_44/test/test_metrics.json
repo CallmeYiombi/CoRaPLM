@@ -1,0 +1,42 @@
+{
+  "n": 1749.0,
+  "accuracy": 0.931961120640366,
+  "f1": 0.94146581406788,
+  "precision": 0.9318403115871471,
+  "sensitivity": 0.9512922465208747,
+  "specificity": 0.9057873485868102,
+  "npv": 0.9321329639889196,
+  "mcc": 0.8605195321517086,
+  "roc_auc": 0.970933483888058,
+  "pr_auc": 0.9752099705477694,
+  "threshold": 0.21000000000000002,
+  "tn": 673.0,
+  "fp": 70.0,
+  "fn": 49.0,
+  "tp": 957.0,
+  "reporting_metrics": [
+    "pr_auc",
+    "f1",
+    "mcc"
+  ],
+  "validation_threshold": 0.21000000000000002,
+  "checkpoint_best_epoch": 8,
+  "seed": 44,
+  "n_test_samples": 1749,
+  "benchmark_table": {
+    "dataset": "BinarySubcellular",
+    "display_name": "Binary",
+    "metric": "PR-AUC",
+    "raw_metric_key": "pr_auc",
+    "raw_value": 0.9752099705477694,
+    "multiplier": 100,
+    "unit": "percent",
+    "value": 97.52099705477694,
+    "higher_is_better": true,
+    "seed": 44,
+    "stage": "test",
+    "aggregation": "sample_level",
+    "selection_metric": "pr_auc",
+    "selection_metadata_note": "Checkpoint metadata may predate metric fixes; inspect original training history for old checkpoints."
+  }
+}

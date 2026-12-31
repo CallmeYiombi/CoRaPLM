@@ -1,0 +1,35 @@
+{
+  "n": 520.0,
+  "mae": 0.07522925420646341,
+  "rmse": 0.11153842706922554,
+  "r2": 0.8793984707146487,
+  "spearman": 0.8988209775115255,
+  "spearman_pvalue": 1.0876510099276214e-187,
+  "pearson": 0.9408259835944315,
+  "pearson_pvalue": 1.3848993240110134e-245,
+  "reporting_metrics": [
+    "spearman",
+    "mae",
+    "rmse"
+  ],
+  "validation_threshold": null,
+  "checkpoint_best_epoch": 62,
+  "seed": 42,
+  "n_test_samples": 520,
+  "benchmark_table": {
+    "dataset": "Betalactamase",
+    "display_name": "Beta lactamase",
+    "metric": "Spearman's",
+    "raw_metric_key": "spearman",
+    "raw_value": 0.8988209775115255,
+    "multiplier": 1,
+    "unit": "raw",
+    "value": 0.8988209775115255,
+    "higher_is_better": true,
+    "seed": 42,
+    "stage": "test",
+    "aggregation": "sample_level",
+    "selection_metric": "spearman",
+    "selection_metadata_note": "Checkpoint metadata may predate metric fixes; inspect original training history for old checkpoints."
+  }
+}

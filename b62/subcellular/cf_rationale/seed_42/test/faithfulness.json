@@ -1,0 +1,41 @@
+{
+  "n": 2773,
+  "top_drop_mean": 0.1783039942990621,
+  "top_drop_sd": 0.43125001139015845,
+  "random_drop_mean": 0.01723481159409156,
+  "random_drop_sd": 0.16251452490404003,
+  "bottom_drop_mean": 0.007294251903437637,
+  "bottom_drop_sd": 0.14985881343435145,
+  "top_minus_random_mean": 0.16106918270497056,
+  "top_minus_random_ci_lower": 0.1467534139825635,
+  "top_minus_random_ci_upper": 0.17231316544664427,
+  "top_minus_bottom_mean": 0.17100974239562447,
+  "top_minus_bottom_ci_lower": 0.15294476967239962,
+  "top_minus_bottom_ci_upper": 0.1863776626098985,
+  "top_greater_random_ratio": 0.6332491886043996,
+  "top_greater_bottom_ratio": 0.6245943021997836,
+  "top_vs_random": {
+    "test": "wilcoxon_signed_rank",
+    "n": 2773.0,
+    "statistic": 1110198.0,
+    "pvalue": 2.9872230261546435e-79,
+    "mean_difference": 0.16106918270497056,
+    "median_difference": 2.485513687133789e-05,
+    "cohen_dz": 0.38577923928243074,
+    "rank_biserial": 0.27523602033405953
+  },
+  "top_vs_bottom": {
+    "test": "wilcoxon_signed_rank",
+    "n": 2773.0,
+    "statistic": 1109703.0,
+    "pvalue": 2.042074960635433e-78,
+    "mean_difference": 0.17100974239562447,
+    "median_difference": 2.467632293701172e-05,
+    "cohen_dz": 0.3900644980292552,
+    "rank_biserial": 0.2600945798472172
+  },
+  "random_repeats": 2,
+  "selection_ratio": 0.1,
+  "drop_definition": "true-class probability drop",
+  "interpretation": "A faithful rationale should have top > random and top > bottom with positive CI and small paired-test p-values."
+}

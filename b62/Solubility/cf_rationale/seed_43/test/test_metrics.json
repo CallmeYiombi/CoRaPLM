@@ -1,0 +1,42 @@
+{
+  "n": 1999.0,
+  "accuracy": 0.7318659329664833,
+  "f1": 0.7242798353909465,
+  "precision": 0.7457627118644068,
+  "sensitivity": 0.704,
+  "specificity": 0.7597597597597597,
+  "npv": 0.7194312796208531,
+  "mcc": 0.4644763220368589,
+  "roc_auc": 0.8227687687687688,
+  "pr_auc": 0.8062752817394968,
+  "threshold": 0.37,
+  "tn": 759.0,
+  "fp": 240.0,
+  "fn": 296.0,
+  "tp": 704.0,
+  "reporting_metrics": [
+    "pr_auc",
+    "f1",
+    "mcc"
+  ],
+  "validation_threshold": 0.37,
+  "checkpoint_best_epoch": 11,
+  "seed": 43,
+  "n_test_samples": 1999,
+  "benchmark_table": {
+    "dataset": "Solubility",
+    "display_name": "Solubility",
+    "metric": "PR-AUC",
+    "raw_metric_key": "pr_auc",
+    "raw_value": 0.8062752817394968,
+    "multiplier": 100,
+    "unit": "percent",
+    "value": 80.62752817394968,
+    "higher_is_better": true,
+    "seed": 43,
+    "stage": "test",
+    "aggregation": "sample_level",
+    "selection_metric": "pr_auc",
+    "selection_metadata_note": "Checkpoint metadata may predate metric fixes; inspect original training history for old checkpoints."
+  }
+}

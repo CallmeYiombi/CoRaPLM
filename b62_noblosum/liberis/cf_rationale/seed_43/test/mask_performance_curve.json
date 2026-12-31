@@ -1,0 +1,304 @@
+{
+  "base": {
+    "macro_pr_auc": 0.9983937855341166,
+    "macro_roc_auc": 0.999141425042569,
+    "macro_pr_floor": 0.057589869236912096,
+    "n_proteins_scored": 205
+  },
+  "ratios": [
+    0.05,
+    0.1,
+    0.2,
+    0.3
+  ],
+  "random_repeats": 2,
+  "curve": {
+    "0.05": {
+      "top": {
+        "macro_pr_auc": 0.9924741785696874,
+        "macro_roc_auc": 0.9984936065600847,
+        "macro_pr_drop_from_base": 0.005919606964429139,
+        "macro_roc_drop_from_base": 0.0006478184824843722,
+        "n_repeats": 1
+      },
+      "random": {
+        "macro_pr_auc": 0.9984218938934344,
+        "macro_roc_auc": 0.9991096481761277,
+        "macro_pr_drop_from_base": -2.810835931787179e-05,
+        "macro_roc_drop_from_base": 3.177686644122164e-05,
+        "n_repeats": 2
+      },
+      "bottom": {
+        "macro_pr_auc": 0.998461797707972,
+        "macro_roc_auc": 0.9991977840132382,
+        "macro_pr_drop_from_base": -6.80121738556274e-05,
+        "macro_roc_drop_from_base": -5.6358970669351386e-05,
+        "n_repeats": 1
+      }
+    },
+    "0.10": {
+      "top": {
+        "macro_pr_auc": 0.9559324617827478,
+        "macro_roc_auc": 0.9819618776905104,
+        "macro_pr_drop_from_base": 0.04246132375136857,
+        "macro_roc_drop_from_base": 0.017179547352058743,
+        "n_repeats": 1
+      },
+      "random": {
+        "macro_pr_auc": 0.9984412737250001,
+        "macro_roc_auc": 0.9991426241696045,
+        "macro_pr_drop_from_base": -4.748819088369706e-05,
+        "macro_roc_drop_from_base": -1.1991270355267798e-06,
+        "n_repeats": 2
+      },
+      "bottom": {
+        "macro_pr_auc": 0.9984165242327703,
+        "macro_roc_auc": 0.9991857927428832,
+        "macro_pr_drop_from_base": -2.27386986537838e-05,
+        "macro_roc_drop_from_base": -4.436770031417078e-05,
+        "n_repeats": 1
+      }
+    },
+    "0.20": {
+      "top": {
+        "macro_pr_auc": 0.8720200676686222,
+        "macro_roc_auc": 0.9602736209572545,
+        "macro_pr_drop_from_base": 0.12637371786549428,
+        "macro_roc_drop_from_base": 0.038867804085314324,
+        "n_repeats": 1
+      },
+      "random": {
+        "macro_pr_auc": 0.9983598324953317,
+        "macro_roc_auc": 0.9989777442022209,
+        "macro_pr_drop_from_base": 3.395303878489709e-05,
+        "macro_roc_drop_from_base": 0.00016368084034821696,
+        "n_repeats": 2
+      },
+      "bottom": {
+        "macro_pr_auc": 0.998076300648607,
+        "macro_roc_auc": 0.999191756703007,
+        "macro_pr_drop_from_base": 0.00031748488550959803,
+        "macro_roc_drop_from_base": -5.03316604379896e-05,
+        "n_repeats": 1
+      }
+    },
+    "0.30": {
+      "top": {
+        "macro_pr_auc": 0.5774088327362767,
+        "macro_roc_auc": 0.8358765792711413,
+        "macro_pr_drop_from_base": 0.4209849527978397,
+        "macro_roc_drop_from_base": 0.16326484577142772,
+        "n_repeats": 1
+      },
+      "random": {
+        "macro_pr_auc": 0.9926956558744681,
+        "macro_roc_auc": 0.9970955562784859,
+        "macro_pr_drop_from_base": 0.005698129659648509,
+        "macro_roc_drop_from_base": 0.002045868764083185,
+        "n_repeats": 2
+      },
+      "bottom": {
+        "macro_pr_auc": 0.9967942002157877,
+        "macro_roc_auc": 0.9990901250304873,
+        "macro_pr_drop_from_base": 0.0015995853183288916,
+        "macro_roc_drop_from_base": 5.13000120817683e-05,
+        "n_repeats": 1
+      }
+    }
+  },
+  "paired": {
+    "0.05": {
+      "random_minus_top_pr": {
+        "delta": 0.00594771532374701,
+        "ci_lower": -8.123583107012597e-20,
+        "ci_upper": 0.015700560065845023,
+        "p_two_sided": 0.06,
+        "n": 205
+      },
+      "random_minus_top_roc": {
+        "delta": 0.0006160416160431506,
+        "ci_lower": -0.000336355133462829,
+        "ci_upper": 0.0019394510277650017,
+        "p_two_sided": 0.28,
+        "n": 205
+      },
+      "base_minus_top_pr": {
+        "delta": 0.005919606964429139,
+        "ci_lower": -7.22854857847289e-05,
+        "ci_upper": 0.015672451706527146,
+        "p_two_sided": 0.24,
+        "n": 205
+      },
+      "base_minus_random_pr": {
+        "delta": -2.810835931787179e-05,
+        "ci_lower": -8.432507795363735e-05,
+        "ci_upper": 1.382363058710103e-17,
+        "p_two_sided": 0.68,
+        "n": 205
+      },
+      "base_minus_bottom_pr": {
+        "delta": -6.80121738556274e-05,
+        "ci_lower": -0.0002040365215668863,
+        "ci_upper": 6.241619687221912e-18,
+        "p_two_sided": 0.38,
+        "n": 205
+      },
+      "bottom_minus_top_pr": {
+        "delta": 0.005987619138284767,
+        "ci_lower": 4.5898244554625384e-18,
+        "ci_upper": 0.015740463880382773,
+        "p_two_sided": 0.0,
+        "n": 205
+      }
+    },
+    "0.10": {
+      "random_minus_top_pr": {
+        "delta": 0.04250881194225228,
+        "ci_lower": 0.019581806000982836,
+        "ci_upper": 0.05688800484427224,
+        "p_two_sided": 0.0,
+        "n": 205
+      },
+      "random_minus_top_roc": {
+        "delta": 0.017180746479094268,
+        "ci_lower": 0.0063553500592777295,
+        "ci_upper": 0.026054775856914573,
+        "p_two_sided": 0.0,
+        "n": 205
+      },
+      "base_minus_top_pr": {
+        "delta": 0.04246132375136857,
+        "ci_lower": 0.019484455209671254,
+        "ci_upper": 0.05686307354405829,
+        "p_two_sided": 0.0,
+        "n": 205
+      },
+      "base_minus_random_pr": {
+        "delta": -4.748819088369706e-05,
+        "ci_lower": -0.00014246457265110475,
+        "ci_upper": 8.692233924504265e-18,
+        "p_two_sided": 0.6,
+        "n": 205
+      },
+      "base_minus_bottom_pr": {
+        "delta": -2.27386986537838e-05,
+        "ci_lower": -6.82160959613772e-05,
+        "ci_upper": 1.5448347208503698e-17,
+        "p_two_sided": 0.68,
+        "n": 205
+      },
+      "bottom_minus_top_pr": {
+        "delta": 0.04248406245002236,
+        "ci_lower": 0.01953106954191152,
+        "ci_upper": 0.05687501136085151,
+        "p_two_sided": 0.0,
+        "n": 205
+      }
+    },
+    "0.20": {
+      "random_minus_top_pr": {
+        "delta": 0.1263397648267094,
+        "ci_lower": 0.08998105409343726,
+        "ci_upper": 0.1631563982616365,
+        "p_two_sided": 0.0,
+        "n": 205
+      },
+      "random_minus_top_roc": {
+        "delta": 0.03870412324496611,
+        "ci_lower": 0.023812418339846358,
+        "ci_upper": 0.05261641537603972,
+        "p_two_sided": 0.0,
+        "n": 205
+      },
+      "base_minus_top_pr": {
+        "delta": 0.12637371786549428,
+        "ci_lower": 0.09003283247758423,
+        "ci_upper": 0.16317422360699857,
+        "p_two_sided": 0.0,
+        "n": 205
+      },
+      "base_minus_random_pr": {
+        "delta": 3.395303878489709e-05,
+        "ci_lower": 7.988190055229798e-19,
+        "ci_upper": 0.00010185911635468289,
+        "p_two_sided": 0.04,
+        "n": 205
+      },
+      "base_minus_bottom_pr": {
+        "delta": 0.00031748488550959803,
+        "ci_lower": -0.00014510631908096815,
+        "ci_upper": 0.0010975609756097592,
+        "p_two_sided": 0.56,
+        "n": 205
+      },
+      "bottom_minus_top_pr": {
+        "delta": 0.12605623297998467,
+        "ci_lower": 0.08954866802718209,
+        "ci_upper": 0.1626599830664963,
+        "p_two_sided": 0.0,
+        "n": 205
+      }
+    },
+    "0.30": {
+      "random_minus_top_pr": {
+        "delta": 0.41528682313819126,
+        "ci_lower": 0.3610928479877909,
+        "ci_upper": 0.46409655191536464,
+        "p_two_sided": 0.0,
+        "n": 205
+      },
+      "random_minus_top_roc": {
+        "delta": 0.16121897700734455,
+        "ci_lower": 0.13203510413165162,
+        "ci_upper": 0.18558686640792912,
+        "p_two_sided": 0.0,
+        "n": 205
+      },
+      "base_minus_top_pr": {
+        "delta": 0.4209849527978397,
+        "ci_lower": 0.3697624330782875,
+        "ci_upper": 0.46800314729719883,
+        "p_two_sided": 0.0,
+        "n": 205
+      },
+      "base_minus_random_pr": {
+        "delta": 0.005698129659648509,
+        "ci_lower": 0.002220920302153823,
+        "ci_upper": 0.009709106812906407,
+        "p_two_sided": 0.0,
+        "n": 205
+      },
+      "base_minus_bottom_pr": {
+        "delta": 0.0015995853183288916,
+        "ci_lower": -0.0001310297065063157,
+        "ci_upper": 0.004929785661492986,
+        "p_two_sided": 0.56,
+        "n": 205
+      },
+      "bottom_minus_top_pr": {
+        "delta": 0.4193853674795108,
+        "ci_lower": 0.3676360837729779,
+        "ci_upper": 0.46631921505607,
+        "p_two_sided": 0.0,
+        "n": 205
+      }
+    }
+  },
+  "aopc": {
+    "top": {
+      "macro_pr": 0.14893490034478293,
+      "macro_roc": 0.05499000392282129
+    },
+    "random": {
+      "macro_pr": 0.0014141215370579593,
+      "macro_roc": 0.0005600318359592741
+    },
+    "bottom": {
+      "macro_pr": 0.0004565798328322696,
+      "macro_roc": -2.4939579834935867e-05
+    }
+  },
+  "primary_ratio": 0.1,
+  "verdict": "통과 — top masking 이 random masking 보다 macro PR 을 유의하게 더 떨어뜨린다. 모델이 지목한 residue 가 성능을 떠받치고 있다.",
+  "note": "selector 는 necessity loss 로 top-vs-random 차이를 직접 최적화하므로 이 지표는 부분적으로 순환적이다. 학습에 쓰이지 않은 epitope 라벨 대조를 함께 보고할 것."
+}

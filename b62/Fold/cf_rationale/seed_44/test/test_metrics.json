@@ -1,0 +1,35 @@
+{
+  "n": 718.0,
+  "accuracy": 0.34401114206128136,
+  "balanced_accuracy": 0.22326982657865008,
+  "macro_f1": 0.12032837614658475,
+  "weighted_f1": 0.34761074878608494,
+  "macro_precision": 0.1475449637010902,
+  "macro_recall": 0.1200185629039384,
+  "macro_roc_auc": null,
+  "reporting_metrics": [
+    "accuracy",
+    "macro_f1",
+    "balanced_accuracy"
+  ],
+  "validation_threshold": null,
+  "checkpoint_best_epoch": 13,
+  "seed": 44,
+  "n_test_samples": 718,
+  "benchmark_table": {
+    "dataset": "Fold",
+    "display_name": "Fold",
+    "metric": "ACC",
+    "raw_metric_key": "accuracy",
+    "raw_value": 0.34401114206128136,
+    "multiplier": 1,
+    "unit": "fraction",
+    "value": 0.34401114206128136,
+    "higher_is_better": true,
+    "seed": 44,
+    "stage": "test",
+    "aggregation": "sample_level",
+    "selection_metric": "accuracy",
+    "selection_metadata_note": "Checkpoint metadata may predate metric fixes; inspect original training history for old checkpoints."
+  }
+}

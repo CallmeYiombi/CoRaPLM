@@ -1,0 +1,35 @@
+{
+  "n": 2773.0,
+  "accuracy": 0.7912008654886404,
+  "balanced_accuracy": 0.6927945895671752,
+  "macro_f1": 0.6904732610331709,
+  "weighted_f1": 0.788046350120433,
+  "macro_precision": 0.6927631190771042,
+  "macro_recall": 0.6927945895671752,
+  "macro_roc_auc": 0.9320725543554749,
+  "reporting_metrics": [
+    "accuracy",
+    "macro_f1",
+    "balanced_accuracy"
+  ],
+  "validation_threshold": null,
+  "checkpoint_best_epoch": 32,
+  "seed": 44,
+  "n_test_samples": 2773,
+  "benchmark_table": {
+    "dataset": "subcellular",
+    "display_name": "Subcellular",
+    "metric": "ACC",
+    "raw_metric_key": "accuracy",
+    "raw_value": 0.7912008654886404,
+    "multiplier": 100,
+    "unit": "percent",
+    "value": 79.12008654886404,
+    "higher_is_better": true,
+    "seed": 44,
+    "stage": "test",
+    "aggregation": "sample_level",
+    "selection_metric": "accuracy",
+    "selection_metadata_note": "Checkpoint metadata may predate metric fixes; inspect original training history for old checkpoints."
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "n": 482.0,
+  "mae": 0.18492082144709543,
+  "rmse": 0.3848390447909346,
+  "r2": 0.16970468810166173,
+  "spearman": 0.517076159228359,
+  "spearman_pvalue": 2.616681296912011e-34,
+  "pearson": 0.521164362117972,
+  "pearson_pvalue": 6.438144558195019e-35,
+  "reporting_metrics": [
+    "mae",
+    "r2",
+    "rmse"
+  ],
+  "validation_threshold": null,
+  "checkpoint_best_epoch": 32,
+  "seed": 43,
+  "n_test_samples": 482,
+  "benchmark_table": {
+    "dataset": "chen",
+    "display_name": "Chen",
+    "metric": "MAE",
+    "raw_metric_key": "mae",
+    "raw_value": 0.18492082144709543,
+    "multiplier": 1,
+    "unit": "raw",
+    "value": 0.18492082144709543,
+    "higher_is_better": false,
+    "seed": 43,
+    "stage": "test",
+    "aggregation": "sample_level",
+    "selection_metric": "mae",
+    "selection_metadata_note": "Checkpoint metadata may predate metric fixes; inspect original training history for old checkpoints."
+  }
+}

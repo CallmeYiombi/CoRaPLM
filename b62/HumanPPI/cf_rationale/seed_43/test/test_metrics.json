@@ -1,0 +1,42 @@
+{
+  "n": 237.0,
+  "accuracy": 0.7721518987341772,
+  "f1": 0.782258064516129,
+  "precision": 0.7461538461538462,
+  "sensitivity": 0.8220338983050848,
+  "specificity": 0.7226890756302521,
+  "npv": 0.8037383177570093,
+  "mcc": 0.5473014661676496,
+  "roc_auc": 0.8706380857427717,
+  "pr_auc": 0.8666453377776685,
+  "threshold": 0.33,
+  "tn": 86.0,
+  "fp": 33.0,
+  "fn": 21.0,
+  "tp": 97.0,
+  "reporting_metrics": [
+    "pr_auc",
+    "f1",
+    "mcc"
+  ],
+  "validation_threshold": 0.33,
+  "checkpoint_best_epoch": 2,
+  "seed": 43,
+  "n_test_samples": 237,
+  "benchmark_table": {
+    "dataset": "HumanPPI",
+    "display_name": "Human PPI",
+    "metric": "PR-AUC",
+    "raw_metric_key": "pr_auc",
+    "raw_value": 0.8666453377776685,
+    "multiplier": 100,
+    "unit": "percent",
+    "value": 86.66453377776685,
+    "higher_is_better": true,
+    "seed": 43,
+    "stage": "test",
+    "aggregation": "sample_level",
+    "selection_metric": "pr_auc",
+    "selection_metadata_note": "Checkpoint metadata may predate metric fixes; inspect original training history for old checkpoints."
+  }
+}

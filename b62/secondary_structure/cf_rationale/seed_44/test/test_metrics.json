@@ -1,0 +1,32 @@
+{
+  "n_residues": 84336.0,
+  "accuracy": 0.8450839499146272,
+  "balanced_accuracy": 0.8396228344751046,
+  "macro_f1": 0.8427977364381833,
+  "weighted_f1": 0.8449321215748067,
+  "reporting_metrics": [
+    "accuracy",
+    "macro_f1",
+    "balanced_accuracy"
+  ],
+  "validation_threshold": null,
+  "checkpoint_best_epoch": 18,
+  "seed": 44,
+  "n_test_samples": 513,
+  "benchmark_table": {
+    "dataset": "secondary_structure",
+    "display_name": "Secondary structure",
+    "metric": "ACC",
+    "raw_metric_key": "accuracy",
+    "raw_value": 0.8450839499146272,
+    "multiplier": 1,
+    "unit": "fraction",
+    "value": 0.8450839499146272,
+    "higher_is_better": true,
+    "seed": 44,
+    "stage": "test",
+    "aggregation": "pooled_valid_residue_occurrences",
+    "selection_metric": "accuracy",
+    "selection_metadata_note": "Checkpoint metadata may predate metric fixes; inspect original training history for old checkpoints."
+  }
+}

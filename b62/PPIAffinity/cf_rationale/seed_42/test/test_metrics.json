@@ -1,0 +1,35 @@
+{
+  "n": 326.0,
+  "mae": 1.4972635032209152,
+  "rmse": 2.0290441882259156,
+  "r2": 0.5581305250207176,
+  "spearman": 0.7533823332105937,
+  "spearman_pvalue": 6.084701721154128e-61,
+  "pearson": 0.7509722617604415,
+  "pearson_pvalue": 2.3607879131585712e-60,
+  "reporting_metrics": [
+    "r2",
+    "mae",
+    "rmse"
+  ],
+  "validation_threshold": null,
+  "checkpoint_best_epoch": 25,
+  "seed": 42,
+  "n_test_samples": 326,
+  "benchmark_table": {
+    "dataset": "PPIAffinity",
+    "display_name": "PPI Affinity",
+    "metric": "R2",
+    "raw_metric_key": "r2",
+    "raw_value": 0.5581305250207176,
+    "multiplier": 1,
+    "unit": "raw",
+    "value": 0.5581305250207176,
+    "higher_is_better": true,
+    "seed": 42,
+    "stage": "test",
+    "aggregation": "sample_level",
+    "selection_metric": "r2",
+    "selection_metadata_note": "Checkpoint metadata may predate metric fixes; inspect original training history for old checkpoints."
+  }
+}

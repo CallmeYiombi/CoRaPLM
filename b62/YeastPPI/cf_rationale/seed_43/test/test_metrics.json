@@ -1,0 +1,42 @@
+{
+  "n": 394.0,
+  "accuracy": 0.6472081218274112,
+  "f1": 0.7048832271762208,
+  "precision": 0.6335877862595419,
+  "sensitivity": 0.7942583732057417,
+  "specificity": 0.4810810810810811,
+  "npv": 0.6742424242424242,
+  "mcc": 0.2911319325883183,
+  "roc_auc": 0.7060778481831114,
+  "pr_auc": 0.7077634681126399,
+  "threshold": 0.04,
+  "tn": 89.0,
+  "fp": 96.0,
+  "fn": 43.0,
+  "tp": 166.0,
+  "reporting_metrics": [
+    "pr_auc",
+    "f1",
+    "mcc"
+  ],
+  "validation_threshold": 0.04,
+  "checkpoint_best_epoch": 11,
+  "seed": 43,
+  "n_test_samples": 394,
+  "benchmark_table": {
+    "dataset": "YeastPPI",
+    "display_name": "Yeast PPI",
+    "metric": "PR-AUC",
+    "raw_metric_key": "pr_auc",
+    "raw_value": 0.7077634681126399,
+    "multiplier": 100,
+    "unit": "percent",
+    "value": 70.77634681126399,
+    "higher_is_better": true,
+    "seed": 43,
+    "stage": "test",
+    "aggregation": "sample_level",
+    "selection_metric": "pr_auc",
+    "selection_metadata_note": "Checkpoint metadata may predate metric fixes; inspect original training history for old checkpoints."
+  }
+}

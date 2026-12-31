@@ -9,7 +9,7 @@ SEEDS_BY_TASK = {"liberis": (42, 43, 44, 45, 46),
                  "PDB": (42, 43, 44, 45, 46),
                  "IEDB": (42, 43, 44)}
 RUNS = {"liberis": "b62", "PDB": "b62", "IEDB": "b62"}
-DATA = "../final_dataset"
+DATA = "final_dataset"
 NBIN = 20
 
 

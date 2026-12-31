@@ -1,0 +1,35 @@
+{
+  "n": 27217.0,
+  "mae": 0.22039186813463676,
+  "rmse": 0.42085818656678914,
+  "r2": 0.8133713880410334,
+  "spearman": 0.7017313605555768,
+  "spearman_pvalue": 0.0,
+  "pearson": 0.9200293704101404,
+  "pearson_pvalue": 0.0,
+  "reporting_metrics": [
+    "spearman",
+    "mae",
+    "rmse"
+  ],
+  "validation_threshold": null,
+  "checkpoint_best_epoch": 75,
+  "seed": 44,
+  "n_test_samples": 27217,
+  "benchmark_table": {
+    "dataset": "fluorescence",
+    "display_name": "Fluorescence",
+    "metric": "Spearman's",
+    "raw_metric_key": "spearman",
+    "raw_value": 0.7017313605555768,
+    "multiplier": 1,
+    "unit": "raw",
+    "value": 0.7017313605555768,
+    "higher_is_better": true,
+    "seed": 44,
+    "stage": "test",
+    "aggregation": "sample_level",
+    "selection_metric": "spearman",
+    "selection_metadata_note": "Checkpoint metadata may predate metric fixes; inspect original training history for old checkpoints."
+  }
+}
