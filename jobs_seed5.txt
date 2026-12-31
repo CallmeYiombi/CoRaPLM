@@ -1,0 +1,18 @@
+b62_noblosum	liberis	42	--batch-size 16 --accumulation-steps 1 --backbone-lr 1e-05 --stability-weight 2.0 --blosum-weight 0
+b62_noblosum	liberis	43	--batch-size 16 --accumulation-steps 1 --backbone-lr 1e-05 --stability-weight 2.0 --blosum-weight 0
+b62_noblosum	liberis	44	--batch-size 16 --accumulation-steps 1 --backbone-lr 1e-05 --stability-weight 2.0 --blosum-weight 0
+b62_noblosum	liberis	45	--batch-size 16 --accumulation-steps 1 --backbone-lr 1e-05 --stability-weight 2.0 --blosum-weight 0
+b62_noblosum	liberis	46	--batch-size 16 --accumulation-steps 1 --backbone-lr 1e-05 --stability-weight 2.0 --blosum-weight 0
+b62	liberis	45	--batch-size 16 --accumulation-steps 1 --backbone-lr 1e-05 --stability-weight 2.0
+b62	liberis	46	--batch-size 16 --accumulation-steps 1 --backbone-lr 1e-05 --stability-weight 2.0
+b62_nostab	liberis	45	--batch-size 16 --accumulation-steps 1 --backbone-lr 1e-05 --stability-weight 0.0
+b62_nostab	liberis	46	--batch-size 16 --accumulation-steps 1 --backbone-lr 1e-05 --stability-weight 0.0
+b62_noblosum	PDB	42	--batch-size 16 --accumulation-steps 4 --backbone-lr 1e-05 --stability-weight 0.2 --blosum-weight 0
+b62_noblosum	PDB	43	--batch-size 16 --accumulation-steps 4 --backbone-lr 1e-05 --stability-weight 0.2 --blosum-weight 0
+b62_noblosum	PDB	44	--batch-size 16 --accumulation-steps 4 --backbone-lr 1e-05 --stability-weight 0.2 --blosum-weight 0
+b62_noblosum	PDB	45	--batch-size 16 --accumulation-steps 4 --backbone-lr 1e-05 --stability-weight 0.2 --blosum-weight 0
+b62_noblosum	PDB	46	--batch-size 16 --accumulation-steps 4 --backbone-lr 1e-05 --stability-weight 0.2 --blosum-weight 0
+b62	PDB	45	--batch-size 16 --accumulation-steps 4 --backbone-lr 1e-05 --stability-weight 0.2
+b62	PDB	46	--batch-size 16 --accumulation-steps 4 --backbone-lr 1e-05 --stability-weight 0.2
+b62_nostab	PDB	45	--batch-size 16 --accumulation-steps 4 --backbone-lr 1e-05 --stability-weight 0.0
+b62_nostab	PDB	46	--batch-size 16 --accumulation-steps 4 --backbone-lr 1e-05 --stability-weight 0.0
